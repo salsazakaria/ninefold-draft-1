@@ -19,6 +19,7 @@ export const RULES = {
   shieldBlock: 1,
   vanguardAbility: 'bloodlust' as 'pierce' | 'intercept' | 'bloodlust' | 'resolute',
   bloodlustHeal: 2,
+  bloodlustTrigger: 'kill' as 'kill' | 'survive', // heal after a knockout, or after any clash it survives
   shieldType: 'colossus' as CardType,    // Armor: this type takes shieldBlock less damage
   retaliateType: 'guardian' as CardType, // Retaliate: this type always hits back
   vanguardStandsFirm: false, // First Blood does not work against Vanguards              // all damage is multiplied by this
