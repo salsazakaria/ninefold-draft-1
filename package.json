@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "simulate": "tsx scripts/simulate.ts"
+    "simulate": "tsx scripts/simulate.ts",
+    "deck-test": "tsx scripts/deck-test.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
