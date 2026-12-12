@@ -14,12 +14,12 @@ export const RULES = {
   higherAtkStrikesFirst: false, // with no element edge, the higher ATK hits first
   lightDarkVsNature: 1.25,
   damageScale: 1,
-  // Type abilities: Berserker First Blood, Vanguard Bloodlust, Guardian Retaliate, Colossus Armor
+  // Type abilities: Berserker First Blood, Vanguard Bloodlust (heal +3 after surviving a clash), Guardian Retaliate, Colossus Armor
   typeAbilities: true,
   shieldBlock: 1,
   vanguardAbility: 'bloodlust' as 'pierce' | 'intercept' | 'bloodlust' | 'resolute',
-  bloodlustHeal: 2,
-  bloodlustTrigger: 'kill' as 'kill' | 'survive', // heal after a knockout, or after any clash it survives
+  bloodlustHeal: 3,
+  bloodlustTrigger: 'survive' as 'kill' | 'survive', // heal after a knockout, or after any clash it survives
   shieldType: 'colossus' as CardType,    // Armor: this type takes shieldBlock less damage
   retaliateType: 'guardian' as CardType, // Retaliate: this type always hits back
   vanguardStandsFirm: false, // First Blood does not work against Vanguards              // all damage is multiplied by this

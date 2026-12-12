@@ -29,7 +29,7 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 - Light and Dark deal ×1.25 to nature elements.
 - Type abilities:
   - Berserker — First Blood: strikes first in neutral clashes
-  - Vanguard — Bloodlust: heals +2 after knocking out a card
+  - Vanguard — Bloodlust: heals +3 whenever it survives a clash
   - Guardian — Retaliate: always hits back, even when struck first or knocked out
   - Colossus — Armor: takes 1 less damage
 - Guard (once per match, any card): heal +2, take half damage, no attack.
