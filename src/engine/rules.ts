@@ -6,7 +6,10 @@ export const RULES = {
   handSize: 5,
   knockoutsToWin: 5,
   maxRounds: 12,
-  restHeal: 3,
+  guardHeal: 2,           // Guard: heal this much first...
+  guardDamageTaken: 0.5,  // ...then take only this share of the hit (rounded down)
+  guardsPerMatch: 1,
+  advantageStrikesFirst: true, // the card with the element edge hits first
   synergyBonus: 1,        // +ATK when 2+ cards of the same class are in hand
   synergyMinCards: 2,
   lastStandAfterLost: 4,  // +ATK once a player has lost this many cards

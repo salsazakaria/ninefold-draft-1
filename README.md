@@ -25,5 +25,7 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 
 - Deck: 10 cards, one per lineage. Hand: 5, refilled after a knockout.
 - Each round both players play a card face down; both hit at once: damage = ATK × element multiplier (×1.5 strong, ×0.5 resisted, ×0.75 same element), rounded down.
-- Class synergy (+1 ATK), Rest (once, heal +3), Last stand (+1 ATK after losing 4).
+- Advantage strikes first: the card with the element edge hits first; if it knocks the other out, there is no hit back.
+- Guard (once per match, any card): heal +2, take half damage, no attack.
+- Class synergy (+1 ATK), Last stand (+1 ATK after losing 4).
 - Win by knocking out 5 cards. If both reach 5 in the same round, more HP left wins. After 12 rounds: more knockouts, then more HP.

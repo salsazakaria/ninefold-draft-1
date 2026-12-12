@@ -10,6 +10,7 @@ import { RULES } from '../src/engine/rules';
 
 const N = Number(process.argv[2] ?? 20000);
 if (process.env.NF_TIEBREAK === 'off') RULES.tiebreakByHp = false;
+if (process.env.NF_FIRST_STRIKE === 'off') RULES.advantageStrikesFirst = false;
 
 function play(decks: [CardDef[], CardDef[]], seed: number, levels: [AiLevel, AiLevel]): MatchState {
   let state = createMatch(decks, seed);
@@ -31,7 +32,7 @@ const add = (t: Tally, key: string, won: boolean) => {
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 const byType: Tally = {}, byElement: Tally = {}, byClass: Tally = {}, byCard: Tally = {};
-let rounds = 0, timeouts = 0, draws = 0, doubleKos = 0, rests = 0, clashes = 0;
+let rounds = 0, timeouts = 0, draws = 0, doubleKos = 0, guards = 0, firstStrikes = 0, clashes = 0;
 const roundHist: Record<number, number> = {};
 
 for (let i = 0; i < N; i++) {
@@ -44,7 +45,8 @@ for (let i = 0; i < N; i++) {
   for (const e of s.log) {
     clashes++;
     if (e.knockedOut[0] && e.knockedOut[1]) doubleKos++;
-    rests += e.actions.filter((a) => a.kind === 'rest').length;
+    guards += e.actions.filter((a) => a.kind === 'guard').length;
+    if (e.firstStriker !== null) firstStrikes++;
   }
   ([0, 1] as PlayerIndex[]).forEach((p) => {
     const won = s.winner === p;
@@ -74,7 +76,7 @@ const show = (title: string, t: Tally) => {
 
 console.log(`Matches: ${N} (smart AI vs smart AI, random decks of 10 from ${ORIGINS.length} origins)`);
 console.log(`Avg rounds: ${(rounds / N).toFixed(2)} | ended by round limit: ${pct(timeouts / N)} | draws: ${pct(draws / N)}`);
-console.log(`Double knockouts: ${pct(doubleKos / clashes)} of rounds | rests used per match: ${(rests / N).toFixed(2)}`);
+console.log(`Double knockouts: ${pct(doubleKos / clashes)} of rounds | guards used per match: ${(guards / N).toFixed(2)} | rounds with a first strike: ${pct(firstStrikes / clashes)}`);
 console.log('Rounds per match:', Object.entries(roundHist).map(([r, n]) => `${r}:${pct(n / N)}`).join(' '));
 console.log(`Smart AI vs random AI win rate: ${pct(smartWins / M)}`);
 show('Win rate of decks containing a card of each TYPE', byType);

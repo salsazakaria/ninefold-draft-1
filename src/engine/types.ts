@@ -36,14 +36,14 @@ export interface PlayerState {
   hand: CardInstance[];
   discard: CardInstance[];
   lost: number;        // how many of this player's cards were knocked out
-  restUsed: boolean;
+  guardsUsed: number;
 }
 
 export type PlayerIndex = 0 | 1;
 
 export type Action =
   | { kind: 'play'; uid: string }
-  | { kind: 'rest'; uid: string };
+  | { kind: 'guard'; uid: string };
 
 export interface RoundEvent {
   round: number;
@@ -53,6 +53,7 @@ export interface RoundEvent {
   multipliers: [number, number];
   healed: [number, number];
   knockedOut: [boolean, boolean];
+  firstStriker: PlayerIndex | null; // null = both hit at the same time
 }
 
 export type Winner = PlayerIndex | 'draw' | null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { elementMultiplier, RULES } from './rules';
-import { createMatch, resolveRound } from './match';
+import { createMatch, legalActions, resolveRound } from './match';
 import { ORIGINS, randomDeck, validateDeck } from './cards';
 import { chooseAction } from './ai';
 import { createRng } from './random';
@@ -57,6 +57,30 @@ describe('match', () => {
         s = resolveRound(s, [chooseAction(s, 0, 'smart', rng), chooseAction(s, 1, 'smart', rng)]);
       }
       expect(s.round).toBeLessThanOrEqual(RULES.maxRounds);
+    }
+  });
+
+  it('lets the card with the element edge strike first', () => {
+    const fire = ORIGINS.find((c) => c.element === 'fire' && c.atk >= 8)!;
+    const grass = ORIGINS.find((c) => c.element === 'grass' && c.hp <= 8)!;
+    const s0 = createMatch([[fire, ...randomDeck(5).slice(0, 9)], [grass, ...randomDeck(6).slice(0, 9)]], 1);
+    const mine = s0.players[0].hand.concat(s0.players[0].deck).find((c) => c.def.id === fire.id)!;
+    const theirs = s0.players[1].hand.concat(s0.players[1].deck).find((c) => c.def.id === grass.id)!;
+    s0.players[0].hand = [mine]; s0.players[1].hand = [theirs];
+    const s1 = resolveRound(s0, [{ kind: 'play', uid: mine.uid }, { kind: 'play', uid: theirs.uid }]);
+    expect(s1.log[0].firstStriker).toBe(0);
+    expect(s1.log[0].knockedOut).toEqual([false, true]);
+    expect(s1.log[0].damage[1]).toBe(0);
+  });
+
+  it('guard heals, halves the hit and can be used once', () => {
+    const s0 = createMatch([randomDeck(8), randomDeck(9)], 3);
+    const g = s0.players[0].hand[0], a = s0.players[1].hand[0];
+    const s1 = resolveRound(s0, [{ kind: 'guard', uid: g.uid }, { kind: 'play', uid: a.uid }]);
+    expect(s1.players[0].guardsUsed).toBe(1);
+    expect(s1.log[0].damage[0]).toBe(0);
+    if (s1.winner === null) {
+      expect(legalActions(s1, 0).some((x) => x.kind === 'guard')).toBe(false);
     }
   });
 

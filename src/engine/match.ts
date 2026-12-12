@@ -18,7 +18,7 @@ export function createMatch(decks: [CardDef[], CardDef[]], seed: number): MatchS
   const players = decks.map((deck, p) => {
     const cards: CardInstance[] = deck.map((def, i) => ({ uid: `p${p}-${i}`, def, hp: def.hp }));
     const player: PlayerState = {
-      deck: shuffle(cards, rng), hand: [], discard: [], lost: 0, restUsed: false,
+      deck: shuffle(cards, rng), hand: [], discard: [], lost: 0, guardsUsed: 0,
     };
     drawUpTo(player);
     return player;
@@ -30,10 +30,10 @@ export function createMatch(decks: [CardDef[], CardDef[]], seed: number): MatchS
 export function legalActions(state: MatchState, p: PlayerIndex): Action[] {
   const player = state.players[p];
   const plays: Action[] = player.hand.map((c) => ({ kind: 'play', uid: c.uid }));
-  const rests: Action[] = player.restUsed
+  const guards: Action[] = player.guardsUsed >= RULES.guardsPerMatch
     ? []
-    : player.hand.filter((c) => c.hp < c.def.hp).map((c) => ({ kind: 'rest', uid: c.uid }));
-  return [...plays, ...rests];
+    : player.hand.map((c) => ({ kind: 'guard', uid: c.uid }));
+  return [...plays, ...guards];
 }
 
 /** ATK a card attacks with this round, including synergy and last stand. */
@@ -63,28 +63,48 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
   const cards = actions.map((a, i) => {
     const card = state.players[i].hand.find((c) => c.uid === a.uid);
     if (!card) throw new Error(`Player ${i}: card ${a.uid} not in hand`);
-    if (a.kind === 'rest' && state.players[i].restUsed) throw new Error(`Player ${i}: rest already used`);
+    if (a.kind === 'guard' && state.players[i].guardsUsed >= RULES.guardsPerMatch) throw new Error(`Player ${i}: no guards left`);
     return card;
   }) as [CardInstance, CardInstance];
 
   // Damage is worked out from the start-of-round hands (synergy, last stand).
   const results = ([0, 1] as PlayerIndex[]).map((i) => {
-    if (actions[i].kind === 'rest') return { damage: 0, mult: 1 };
+    if (actions[i].kind === 'guard') return { damage: 0, mult: 1 };
     return damageFor(state.players[i], cards[i], cards[other(i)]);
   });
 
+  // Guard: heal first, then take only part of the incoming hit.
   const healed: [number, number] = [0, 0];
   ([0, 1] as PlayerIndex[]).forEach((i) => {
-    if (actions[i].kind !== 'rest') return;
+    if (actions[i].kind !== 'guard') return;
     const c = cards[i];
     const before = c.hp;
-    c.hp = Math.min(c.def.hp, c.hp + RULES.restHeal);
+    c.hp = Math.min(c.def.hp, c.hp + RULES.guardHeal);
     healed[i] = c.hp - before;
-    state.players[i].restUsed = true;
+    state.players[i].guardsUsed += 1;
+    const attacker = other(i);
+    results[attacker] = {
+      ...results[attacker],
+      damage: Math.floor(results[attacker].damage * RULES.guardDamageTaken),
+    };
   });
 
-  cards[1].hp -= results[0].damage;
-  cards[0].hp -= results[1].damage;
+  // Strike order: the card with the element edge hits first; if it knocks
+  // the other card out, that card never hits back.
+  let firstStriker: PlayerIndex | null = null;
+  const bothAttack = actions[0].kind === 'play' && actions[1].kind === 'play';
+  if (RULES.advantageStrikesFirst && bothAttack && results[0].mult !== results[1].mult) {
+    firstStriker = results[0].mult > results[1].mult ? 0 : 1;
+  }
+  if (firstStriker !== null) {
+    const second = other(firstStriker);
+    cards[second].hp -= results[firstStriker].damage;
+    if (cards[second].hp <= 0) results[second] = { ...results[second], damage: 0 };
+    else cards[firstStriker].hp -= results[second].damage;
+  } else {
+    cards[1].hp -= results[0].damage;
+    cards[0].hp -= results[1].damage;
+  }
 
   const knockedOut: [boolean, boolean] = [false, false];
   ([0, 1] as PlayerIndex[]).forEach((i) => {
@@ -109,6 +129,7 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
     multipliers: [results[0].mult, results[1].mult],
     healed,
     knockedOut,
+    firstStriker,
   };
   state.log.push(event);
 

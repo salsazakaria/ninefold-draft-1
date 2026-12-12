@@ -8,17 +8,24 @@ export type AiLevel = 'random' | 'smart';
 /** How good is playing `mine` into `theirs`? Positive = good for me. */
 function clashValue(state: MatchState, me: PlayerIndex, mine: CardInstance, theirs: CardInstance) {
   const opp = (me === 0 ? 1 : 0) as PlayerIndex;
-  const dealt = damageFor(state.players[me], mine, theirs).damage;
-  const taken = damageFor(state.players[opp], theirs, mine).damage;
+  const mineHit = damageFor(state.players[me], mine, theirs);
+  const theirHit = damageFor(state.players[opp], theirs, mine);
+  let dealt = mineHit.damage;
+  let taken = theirHit.damage;
+  if (RULES.advantageStrikesFirst && mineHit.mult !== theirHit.mult) {
+    if (mineHit.mult > theirHit.mult && dealt >= theirs.hp) taken = 0;
+    if (theirHit.mult > mineHit.mult && taken >= mine.hp) dealt = 0;
+  }
   const gain = dealt >= theirs.hp ? 10 : (dealt / theirs.hp) * 6;
   const loss = taken >= mine.hp ? 10 : (taken / mine.hp) * 6;
   return gain - loss;
 }
 
-function restValue(state: MatchState, me: PlayerIndex, mine: CardInstance, theirs: CardInstance) {
+/** Value of guarding `mine` against `theirs` (no attack, heal, half damage). */
+function guardValue(state: MatchState, me: PlayerIndex, mine: CardInstance, theirs: CardInstance) {
   const opp = (me === 0 ? 1 : 0) as PlayerIndex;
-  const healedHp = Math.min(mine.def.hp, mine.hp + RULES.restHeal);
-  const taken = damageFor(state.players[opp], theirs, mine).damage;
+  const healedHp = Math.min(mine.def.hp, mine.hp + RULES.guardHeal);
+  const taken = Math.floor(damageFor(state.players[opp], theirs, mine).damage * RULES.guardDamageTaken);
   if (taken >= healedHp) return -10;
   return (healedHp - mine.hp) * 0.8 - (taken / healedHp) * 6;
 }
@@ -39,7 +46,7 @@ export function chooseAction(state: MatchState, me: PlayerIndex, level: AiLevel,
   const scored = actions.map((a) => {
     const mine = myHand.find((c) => c.uid === a.uid)!;
     const values = theirHand.map((t) =>
-      a.kind === 'play' ? clashValue(state, me, mine, t) : restValue(state, me, mine, t),
+      a.kind === 'play' ? clashValue(state, me, mine, t) : guardValue(state, me, mine, t),
     );
     const avg = values.reduce((s, v) => s + v, 0) / values.length;
     return { a, score: avg };
