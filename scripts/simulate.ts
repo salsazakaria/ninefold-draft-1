@@ -20,6 +20,9 @@ if (process.env.NF_BERSERKER) {
   const [hi, lo] = process.env.NF_BERSERKER.split(';').map((x) => x.split(',').map(Number));
   for (const c of ORIGINS) if (c.type === 'berserker') [c.atk, c.hp] = c.atk === 11 ? hi : lo;
 }
+if (process.env.NF_ABILITIES === 'on') RULES.typeAbilities = true;
+if (process.env.NF_FIRM === 'on') RULES.vanguardStandsFirm = true;
+if (process.env.NF_SHIELD) RULES.shieldBlock = Number(process.env.NF_SHIELD);
 if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
 if (process.env.NF_LD_MULT) RULES.lightDarkVsNature = Number(process.env.NF_LD_MULT);
 

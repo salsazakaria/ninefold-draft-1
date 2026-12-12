@@ -13,7 +13,11 @@ export const RULES = {
   lightDarkStrikeFirst: false, // tested: too strong (Light/Dark ~60% win rate)
   higherAtkStrikesFirst: false, // with no element edge, the higher ATK hits first
   lightDarkVsNature: 1.25,
-  damageScale: 1,              // all damage is multiplied by this
+  damageScale: 1,
+  // Type abilities: Berserker First Blood, Vanguard Pierce, Guardian Shield, Colossus Retaliate
+  typeAbilities: false,
+  shieldBlock: 1,
+  vanguardStandsFirm: false, // First Blood does not work against Vanguards              // all damage is multiplied by this
   // Damage blocked per hit, by the defending card's type.
   armor: { berserker: 0, vanguard: 0, guardian: 0, colossus: 0 } as Record<CardType, number>,     // Light/Dark deal x1.25 to nature elements
   synergyBonus: 1,        // +ATK when 2+ cards of the same class are in hand
@@ -66,7 +70,9 @@ export const TYPE_STATS: Record<CardType, [number, number][]> = {
  * Who hits first when both cards attack: 0 = the first card, 1 = the second,
  * null = both at the same time.
  */
-export function firstStrike(a: Element, b: Element, atkA = 0, atkB = 0): 0 | 1 | null {
+export function firstStrike(
+  a: Element, b: Element, atkA = 0, atkB = 0, typeA?: CardType, typeB?: CardType,
+): 0 | 1 | null {
   if (RULES.advantageStrikesFirst) {
     const aBeats = BEATS[a].includes(b), bBeats = BEATS[b].includes(a);
     if (aBeats && !bBeats) return 0;
@@ -77,6 +83,16 @@ export function firstStrike(a: Element, b: Element, atkA = 0, atkB = 0): 0 | 1 |
     if (la && !lb) return 0;
     if (lb && !la) return 1;
   }
+  // First Blood: a Berserker strikes first when there is no element edge.
+  if (RULES.typeAbilities) {
+    const ba = typeA === 'berserker', bb = typeB === 'berserker';
+    const firm = (t?: CardType) => RULES.vanguardStandsFirm && t === 'vanguard';
+    if (ba && !bb && !firm(typeB)) return 0;
+    if (bb && !ba && !firm(typeA)) return 1;
+  }
   if (RULES.higherAtkStrikesFirst && atkA !== atkB) return atkA > atkB ? 0 : 1;
   return null;
 }
+
+/** Colossus Retaliate: hits back even when struck first or knocked out. */
+export const retaliates = (type: CardType) => RULES.typeAbilities && type === 'colossus';

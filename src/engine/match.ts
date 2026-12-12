@@ -1,7 +1,7 @@
 import type {
   Action, CardDef, CardInstance, MatchState, PlayerIndex, PlayerState, RoundEvent,
 } from './types';
-import { RULES, elementMultiplier, firstStrike } from './rules';
+import { RULES, elementMultiplier, firstStrike, retaliates } from './rules';
 import { createRng, shuffle } from './random';
 
 const other = (p: PlayerIndex): PlayerIndex => (p === 0 ? 1 : 0);
@@ -49,7 +49,12 @@ export function attackValue(player: PlayerState, card: CardInstance): number {
 export function damageFor(attackerOwner: PlayerState, attacker: CardInstance, defender: CardInstance) {
   const mult = elementMultiplier(attacker.def.element, defender.def.element);
   const raw = Math.floor(attackValue(attackerOwner, attacker) * mult * RULES.damageScale);
-  return { damage: Math.max(0, raw - RULES.armor[defender.def.type]), mult };
+  let block = RULES.armor[defender.def.type];
+  // Guardian Shield blocks damage, unless the attacker is a Vanguard (Pierce).
+  if (RULES.typeAbilities && defender.def.type === 'guardian' && attacker.def.type !== 'vanguard') {
+    block += RULES.shieldBlock;
+  }
+  return { damage: Math.max(0, raw - block), mult };
 }
 
 const totalHp = (pl: PlayerState) =>
@@ -98,13 +103,15 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
     firstStriker = firstStrike(
       cards[0].def.element, cards[1].def.element,
       attackValue(state.players[0], cards[0]), attackValue(state.players[1], cards[1]),
+      cards[0].def.type, cards[1].def.type,
     );
   }
   if (firstStriker !== null) {
     const second = other(firstStriker);
     cards[second].hp -= results[firstStriker].damage;
-    if (cards[second].hp <= 0) results[second] = { ...results[second], damage: 0 };
-    else cards[firstStriker].hp -= results[second].damage;
+    if (cards[second].hp <= 0 && !retaliates(cards[second].def.type)) {
+      results[second] = { ...results[second], damage: 0 };
+    } else cards[firstStriker].hp -= results[second].damage;
   } else {
     cards[1].hp -= results[0].damage;
     cards[0].hp -= results[1].damage;
