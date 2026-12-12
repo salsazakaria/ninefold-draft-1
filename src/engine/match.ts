@@ -47,11 +47,14 @@ export function attackValue(player: PlayerState, card: CardInstance): number {
 
 /** Damage `attacker` deals to `defender` (rounded down). */
 export function damageFor(attackerOwner: PlayerState, attacker: CardInstance, defender: CardInstance) {
-  const mult = elementMultiplier(attacker.def.element, defender.def.element);
+  let mult = elementMultiplier(attacker.def.element, defender.def.element);
+  // Resolute: a Vanguard is never resisted.
+  if (RULES.typeAbilities && RULES.vanguardAbility === 'resolute'
+    && attacker.def.type === 'vanguard' && mult === RULES.resisted) mult = 1;
   const raw = Math.floor(attackValue(attackerOwner, attacker) * mult * RULES.damageScale);
   let block = RULES.armor[defender.def.type];
   // Guardian Shield blocks damage, unless the attacker is a Vanguard (Pierce).
-  if (RULES.typeAbilities && defender.def.type === RULES.shieldType && attacker.def.type !== 'vanguard') {
+  if (RULES.typeAbilities && defender.def.type === RULES.shieldType && !(attacker.def.type === 'vanguard' && RULES.vanguardAbility === 'pierce')) {
     block += RULES.shieldBlock;
   }
   return { damage: Math.max(0, raw - block), mult };
@@ -115,6 +118,16 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
   } else {
     cards[1].hp -= results[0].damage;
     cards[0].hp -= results[1].damage;
+  }
+
+  // Bloodlust: a Vanguard that knocks out its target and survives heals.
+  if (RULES.typeAbilities && RULES.vanguardAbility === 'bloodlust') {
+    ([0, 1] as PlayerIndex[]).forEach((i) => {
+      const c = cards[i], foe = cards[other(i)];
+      if (actions[i].kind === 'play' && c.def.type === 'vanguard' && c.hp > 0 && foe.hp <= 0) {
+        c.hp = Math.min(c.def.hp, c.hp + RULES.bloodlustHeal);
+      }
+    });
   }
 
   const knockedOut: [boolean, boolean] = [false, false];

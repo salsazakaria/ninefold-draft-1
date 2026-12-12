@@ -17,6 +17,8 @@ export const RULES = {
   // Type abilities: Berserker First Blood, Vanguard Pierce, Guardian Shield, Colossus Retaliate
   typeAbilities: false,
   shieldBlock: 1,
+  vanguardAbility: 'pierce' as 'pierce' | 'intercept' | 'bloodlust' | 'resolute',
+  bloodlustHeal: 2,
   shieldType: 'guardian' as CardType,    // the type with Shield (blocks damage)
   retaliateType: 'colossus' as CardType, // the type that always hits back
   vanguardStandsFirm: false, // First Blood does not work against Vanguards              // all damage is multiplied by this
@@ -84,6 +86,11 @@ export function firstStrike(
     const la = isLightOrDark(a), lb = isLightOrDark(b);
     if (la && !lb) return 0;
     if (lb && !la) return 1;
+  }
+  // Intercept: a Vanguard strikes first against a Berserker.
+  if (RULES.typeAbilities && RULES.vanguardAbility === 'intercept') {
+    if (typeA === 'vanguard' && typeB === 'berserker') return 0;
+    if (typeB === 'vanguard' && typeA === 'berserker') return 1;
   }
   // First Blood: a Berserker strikes first when there is no element edge.
   if (RULES.typeAbilities) {
