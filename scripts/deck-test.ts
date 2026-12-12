@@ -13,6 +13,7 @@ if (process.env.NF_BERSERKER) {
 }
 if (process.env.NF_ABILITIES === 'on') RULES.typeAbilities = true;
 if (process.env.NF_FIRM === 'on') RULES.vanguardStandsFirm = true;
+if (process.env.NF_SWAP === 'on') { RULES.shieldType = 'colossus'; RULES.retaliateType = 'guardian'; }
 if (process.env.NF_SHIELD) RULES.shieldBlock = Number(process.env.NF_SHIELD);
 if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
 if (process.env.NF_LD_MULT) RULES.lightDarkVsNature = Number(process.env.NF_LD_MULT);

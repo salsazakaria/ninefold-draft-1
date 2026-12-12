@@ -51,7 +51,7 @@ export function damageFor(attackerOwner: PlayerState, attacker: CardInstance, de
   const raw = Math.floor(attackValue(attackerOwner, attacker) * mult * RULES.damageScale);
   let block = RULES.armor[defender.def.type];
   // Guardian Shield blocks damage, unless the attacker is a Vanguard (Pierce).
-  if (RULES.typeAbilities && defender.def.type === 'guardian' && attacker.def.type !== 'vanguard') {
+  if (RULES.typeAbilities && defender.def.type === RULES.shieldType && attacker.def.type !== 'vanguard') {
     block += RULES.shieldBlock;
   }
   return { damage: Math.max(0, raw - block), mult };

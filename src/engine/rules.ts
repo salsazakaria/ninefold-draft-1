@@ -17,6 +17,8 @@ export const RULES = {
   // Type abilities: Berserker First Blood, Vanguard Pierce, Guardian Shield, Colossus Retaliate
   typeAbilities: false,
   shieldBlock: 1,
+  shieldType: 'guardian' as CardType,    // the type with Shield (blocks damage)
+  retaliateType: 'colossus' as CardType, // the type that always hits back
   vanguardStandsFirm: false, // First Blood does not work against Vanguards              // all damage is multiplied by this
   // Damage blocked per hit, by the defending card's type.
   armor: { berserker: 0, vanguard: 0, guardian: 0, colossus: 0 } as Record<CardType, number>,     // Light/Dark deal x1.25 to nature elements
@@ -95,4 +97,4 @@ export function firstStrike(
 }
 
 /** Colossus Retaliate: hits back even when struck first or knocked out. */
-export const retaliates = (type: CardType) => RULES.typeAbilities && type === 'colossus';
+export const retaliates = (type: CardType) => RULES.typeAbilities && type === RULES.retaliateType;
