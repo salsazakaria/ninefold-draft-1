@@ -24,8 +24,14 @@ if (process.env.NF_ABILITIES === 'on') RULES.typeAbilities = true;
 if (process.env.NF_FIRM === 'on') RULES.vanguardStandsFirm = true;
 if (process.env.NF_SWAP === 'on') { RULES.shieldType = 'colossus'; RULES.retaliateType = 'guardian'; }
 if (process.env.NF_VANGUARD) RULES.vanguardAbility = process.env.NF_VANGUARD as typeof RULES.vanguardAbility;
+if (process.env.NF_BLOODLUST) RULES.bloodlustHeal = Number(process.env.NF_BLOODLUST);
 if (process.env.NF_SHIELD) RULES.shieldBlock = Number(process.env.NF_SHIELD);
 if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
+if (process.env.NF_VANGUARD_STATS) {
+  // e.g. "8,6;7,7" replaces the 9/5 and 8/6 Vanguard lines
+  const [hi, lo] = process.env.NF_VANGUARD_STATS.split(';').map((x) => x.split(',').map(Number));
+  for (const c of ORIGINS) if (c.type === 'vanguard') [c.atk, c.hp] = c.atk === 9 ? hi : lo;
+}
 if (process.env.NF_LD_MULT) RULES.lightDarkVsNature = Number(process.env.NF_LD_MULT);
 
 function play(decks: [CardDef[], CardDef[]], seed: number, levels: [AiLevel, AiLevel]): MatchState {
