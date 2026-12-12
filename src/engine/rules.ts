@@ -14,13 +14,13 @@ export const RULES = {
   higherAtkStrikesFirst: false, // with no element edge, the higher ATK hits first
   lightDarkVsNature: 1.25,
   damageScale: 1,
-  // Type abilities: Berserker First Blood, Vanguard Pierce, Guardian Shield, Colossus Retaliate
-  typeAbilities: false,
+  // Type abilities: Berserker First Blood, Vanguard Bloodlust, Guardian Retaliate, Colossus Armor
+  typeAbilities: true,
   shieldBlock: 1,
-  vanguardAbility: 'pierce' as 'pierce' | 'intercept' | 'bloodlust' | 'resolute',
+  vanguardAbility: 'bloodlust' as 'pierce' | 'intercept' | 'bloodlust' | 'resolute',
   bloodlustHeal: 2,
-  shieldType: 'guardian' as CardType,    // the type with Shield (blocks damage)
-  retaliateType: 'colossus' as CardType, // the type that always hits back
+  shieldType: 'colossus' as CardType,    // Armor: this type takes shieldBlock less damage
+  retaliateType: 'guardian' as CardType, // Retaliate: this type always hits back
   vanguardStandsFirm: false, // First Blood does not work against Vanguards              // all damage is multiplied by this
   // Damage blocked per hit, by the defending card's type.
   armor: { berserker: 0, vanguard: 0, guardian: 0, colossus: 0 } as Record<CardType, number>,     // Light/Dark deal x1.25 to nature elements

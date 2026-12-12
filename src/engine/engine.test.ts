@@ -92,3 +92,26 @@ describe('match', () => {
     expect(a.players[0].hand.map((c) => c.uid)).toEqual(b.players[0].hand.map((c) => c.uid));
   });
 });
+
+describe('type abilities', () => {
+  const duel = (a: typeof ORIGINS[number], b: typeof ORIGINS[number]) => {
+    const s0 = createMatch([[a, ...randomDeck(5).filter((c) => c.lineage !== a.lineage).slice(0, 9)], [b, ...randomDeck(6).filter((c) => c.lineage !== b.lineage).slice(0, 9)]], 1);
+    const x = [...s0.players[0].hand, ...s0.players[0].deck].find((c) => c.def.id === a.id)!;
+    const y = [...s0.players[1].hand, ...s0.players[1].deck].find((c) => c.def.id === b.id)!;
+    s0.players[0].hand = [x]; s0.players[1].hand = [y];
+    return resolveRound(s0, [{ kind: 'play', uid: x.uid }, { kind: 'play', uid: y.uid }]).log[0];
+  };
+
+  it('Colossus armor blocks 1 damage', () => {
+    const col = ORIGINS.find((c) => c.type === 'colossus' && c.element === 'earth') ?? ORIGINS.find((c) => c.type === 'colossus')!;
+    const atk = ORIGINS.find((c) => c.type === 'vanguard' && elementMultiplier(c.element, col.element) === 1 && elementMultiplier(col.element, c.element) === 1)!;
+    const e = duel(atk, col);
+    expect(e.damage[0]).toBe(Math.max(0, atk.atk - 1));
+  });
+
+  it('Berserker strikes first in a neutral clash', () => {
+    const b = ORIGINS.find((c) => c.type === 'berserker')!;
+    const v = ORIGINS.find((c) => c.type === 'vanguard' && elementMultiplier(b.element, c.element) === 1 && elementMultiplier(c.element, b.element) === 1)!;
+    expect(duel(b, v).firstStriker).toBe(0);
+  });
+});

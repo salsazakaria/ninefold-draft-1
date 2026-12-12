@@ -27,6 +27,11 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 - Each round both players play a card face down; both hit at once: damage = ATK × element multiplier (×1.5 strong, ×0.5 resisted, ×0.75 same element), rounded down.
 - Advantage strikes first: the card with the element edge hits first; if it knocks the other out, there is no hit back.
 - Light and Dark deal ×1.25 to nature elements.
+- Type abilities:
+  - Berserker — First Blood: strikes first in neutral clashes
+  - Vanguard — Bloodlust: heals +2 after knocking out a card
+  - Guardian — Retaliate: always hits back, even when struck first or knocked out
+  - Colossus — Armor: takes 1 less damage
 - Guard (once per match, any card): heal +2, take half damage, no attack.
 - Class synergy (+1 ATK), Last stand (+1 ATK after losing 4).
 - Win by knocking out 5 cards. If both reach 5 in the same round, more HP left wins. After 12 rounds: more knockouts, then more HP.
