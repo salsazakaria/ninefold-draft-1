@@ -14,7 +14,8 @@ describe('elements', () => {
     expect(elementMultiplier('light', 'dark')).toBe(1.5);
     expect(elementMultiplier('dark', 'light')).toBe(1.5);
     expect(elementMultiplier('light', 'light')).toBe(1);
-    expect(elementMultiplier('light', 'fire')).toBe(1);
+    expect(elementMultiplier('light', 'fire')).toBe(1.25);
+    expect(elementMultiplier('fire', 'light')).toBe(1);
   });
 
   it('gives every nature element 2 strengths and 2 weaknesses', () => {
