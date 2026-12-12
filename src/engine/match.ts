@@ -48,7 +48,8 @@ export function attackValue(player: PlayerState, card: CardInstance): number {
 /** Damage `attacker` deals to `defender` (rounded down). */
 export function damageFor(attackerOwner: PlayerState, attacker: CardInstance, defender: CardInstance) {
   const mult = elementMultiplier(attacker.def.element, defender.def.element);
-  return { damage: Math.floor(attackValue(attackerOwner, attacker) * mult), mult };
+  const raw = Math.floor(attackValue(attackerOwner, attacker) * mult * RULES.damageScale);
+  return { damage: Math.max(0, raw - RULES.armor[defender.def.type]), mult };
 }
 
 const totalHp = (pl: PlayerState) =>
@@ -94,7 +95,10 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
   let firstStriker: PlayerIndex | null = null;
   const bothAttack = actions[0].kind === 'play' && actions[1].kind === 'play';
   if (bothAttack) {
-    firstStriker = firstStrike(cards[0].def.element, cards[1].def.element);
+    firstStriker = firstStrike(
+      cards[0].def.element, cards[1].def.element,
+      attackValue(state.players[0], cards[0]), attackValue(state.players[1], cards[1]),
+    );
   }
   if (firstStriker !== null) {
     const second = other(firstStriker);

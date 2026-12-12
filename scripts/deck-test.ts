@@ -3,6 +3,15 @@ import { ORIGINS, chooseAction, createMatch, createRng, randomDeck, type CardDef
 import { resolveRound } from '../src/engine/match';
 import { RULES } from '../src/engine/rules';
 
+if (process.env.NF_ATK_FIRST) RULES.higherAtkStrikesFirst = process.env.NF_ATK_FIRST === 'on';
+if (process.env.NF_MAX_ROUNDS) (RULES as { maxRounds: number }).maxRounds = Number(process.env.NF_MAX_ROUNDS);
+if (process.env.NF_ARMOR) { const [g, c] = process.env.NF_ARMOR.split(',').map(Number); RULES.armor.guardian = g; RULES.armor.colossus = c; }
+if (process.env.NF_BERSERKER) {
+  // e.g. "10,3;9,4" replaces the 11/3 and 10/4 Berserker lines
+  const [hi, lo] = process.env.NF_BERSERKER.split(';').map((x) => x.split(',').map(Number));
+  for (const c of ORIGINS) if (c.type === 'berserker') [c.atk, c.hp] = c.atk === 11 ? hi : lo;
+}
+if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
 if (process.env.NF_LD_MULT) RULES.lightDarkVsNature = Number(process.env.NF_LD_MULT);
 const N = 10000;
 const ld = ORIGINS.filter((c) => c.element === 'light' || c.element === 'dark');

@@ -1,6 +1,6 @@
 import type { Action, CardInstance, MatchState, PlayerIndex } from './types';
 import { RULES, firstStrike } from './rules';
-import { damageFor, legalActions } from './match';
+import { attackValue, damageFor, legalActions } from './match';
 import { type Rng, pick } from './random';
 
 export type AiLevel = 'random' | 'smart';
@@ -12,7 +12,10 @@ function clashValue(state: MatchState, me: PlayerIndex, mine: CardInstance, thei
   const theirHit = damageFor(state.players[opp], theirs, mine);
   let dealt = mineHit.damage;
   let taken = theirHit.damage;
-  const first = firstStrike(mine.def.element, theirs.def.element);
+  const first = firstStrike(
+    mine.def.element, theirs.def.element,
+    attackValue(state.players[me], mine), attackValue(state.players[opp], theirs),
+  );
   if (first === 0 && dealt >= theirs.hp) taken = 0;
   if (first === 1 && taken >= mine.hp) dealt = 0;
   const gain = dealt >= theirs.hp ? 10 : (dealt / theirs.hp) * 6;

@@ -11,7 +11,11 @@ export const RULES = {
   guardsPerMatch: 1,
   advantageStrikesFirst: true, // the card with the element edge hits first
   lightDarkStrikeFirst: false, // tested: too strong (Light/Dark ~60% win rate)
-  lightDarkVsNature: 1.25,     // Light/Dark deal x1.25 to nature elements
+  higherAtkStrikesFirst: false, // with no element edge, the higher ATK hits first
+  lightDarkVsNature: 1.25,
+  damageScale: 1,              // all damage is multiplied by this
+  // Damage blocked per hit, by the defending card's type.
+  armor: { berserker: 0, vanguard: 0, guardian: 0, colossus: 0 } as Record<CardType, number>,     // Light/Dark deal x1.25 to nature elements
   synergyBonus: 1,        // +ATK when 2+ cards of the same class are in hand
   synergyMinCards: 2,
   lastStandAfterLost: 4,  // +ATK once a player has lost this many cards
@@ -62,7 +66,7 @@ export const TYPE_STATS: Record<CardType, [number, number][]> = {
  * Who hits first when both cards attack: 0 = the first card, 1 = the second,
  * null = both at the same time.
  */
-export function firstStrike(a: Element, b: Element): 0 | 1 | null {
+export function firstStrike(a: Element, b: Element, atkA = 0, atkB = 0): 0 | 1 | null {
   if (RULES.advantageStrikesFirst) {
     const aBeats = BEATS[a].includes(b), bBeats = BEATS[b].includes(a);
     if (aBeats && !bBeats) return 0;
@@ -73,5 +77,6 @@ export function firstStrike(a: Element, b: Element): 0 | 1 | null {
     if (la && !lb) return 0;
     if (lb && !la) return 1;
   }
+  if (RULES.higherAtkStrikesFirst && atkA !== atkB) return atkA > atkB ? 0 : 1;
   return null;
 }
