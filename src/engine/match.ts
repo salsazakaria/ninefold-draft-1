@@ -1,0 +1,129 @@
+import type {
+  Action, CardDef, CardInstance, MatchState, PlayerIndex, PlayerState, RoundEvent,
+} from './types';
+import { RULES, elementMultiplier } from './rules';
+import { createRng, shuffle } from './random';
+
+const other = (p: PlayerIndex): PlayerIndex => (p === 0 ? 1 : 0);
+
+function drawUpTo(player: PlayerState) {
+  while (player.hand.length < RULES.handSize && player.deck.length > 0) {
+    player.hand.push(player.deck.shift()!);
+  }
+}
+
+/** Starts a match: shuffle both decks with the seed and draw 5 each. */
+export function createMatch(decks: [CardDef[], CardDef[]], seed: number): MatchState {
+  const rng = createRng(seed);
+  const players = decks.map((deck, p) => {
+    const cards: CardInstance[] = deck.map((def, i) => ({ uid: `p${p}-${i}`, def, hp: def.hp }));
+    const player: PlayerState = {
+      deck: shuffle(cards, rng), hand: [], discard: [], lost: 0, restUsed: false,
+    };
+    drawUpTo(player);
+    return player;
+  }) as [PlayerState, PlayerState];
+  return { players, round: 0, winner: null, log: [], seed };
+}
+
+/** Every action a player may take this round. */
+export function legalActions(state: MatchState, p: PlayerIndex): Action[] {
+  const player = state.players[p];
+  const plays: Action[] = player.hand.map((c) => ({ kind: 'play', uid: c.uid }));
+  const rests: Action[] = player.restUsed
+    ? []
+    : player.hand.filter((c) => c.hp < c.def.hp).map((c) => ({ kind: 'rest', uid: c.uid }));
+  return [...plays, ...rests];
+}
+
+/** ATK a card attacks with this round, including synergy and last stand. */
+export function attackValue(player: PlayerState, card: CardInstance): number {
+  let atk = card.def.atk;
+  const sameClass = player.hand.filter((c) => c.def.cls === card.def.cls).length;
+  if (sameClass >= RULES.synergyMinCards) atk += RULES.synergyBonus;
+  if (player.lost >= RULES.lastStandAfterLost) atk += RULES.lastStandBonus;
+  return atk;
+}
+
+/** Damage `attacker` deals to `defender` (rounded down). */
+export function damageFor(attackerOwner: PlayerState, attacker: CardInstance, defender: CardInstance) {
+  const mult = elementMultiplier(attacker.def.element, defender.def.element);
+  return { damage: Math.floor(attackValue(attackerOwner, attacker) * mult), mult };
+}
+
+const totalHp = (pl: PlayerState) =>
+  [...pl.hand, ...pl.deck].reduce((sum, c) => sum + c.hp, 0);
+
+/** Resolves one round. Returns a new state; the input is not changed. */
+export function resolveRound(prev: MatchState, actions: [Action, Action]): MatchState {
+  if (prev.winner !== null) throw new Error('Match is over');
+  const state: MatchState = structuredClone(prev);
+  const [p0, p1] = state.players;
+
+  const cards = actions.map((a, i) => {
+    const card = state.players[i].hand.find((c) => c.uid === a.uid);
+    if (!card) throw new Error(`Player ${i}: card ${a.uid} not in hand`);
+    if (a.kind === 'rest' && state.players[i].restUsed) throw new Error(`Player ${i}: rest already used`);
+    return card;
+  }) as [CardInstance, CardInstance];
+
+  // Damage is worked out from the start-of-round hands (synergy, last stand).
+  const results = ([0, 1] as PlayerIndex[]).map((i) => {
+    if (actions[i].kind === 'rest') return { damage: 0, mult: 1 };
+    return damageFor(state.players[i], cards[i], cards[other(i)]);
+  });
+
+  const healed: [number, number] = [0, 0];
+  ([0, 1] as PlayerIndex[]).forEach((i) => {
+    if (actions[i].kind !== 'rest') return;
+    const c = cards[i];
+    const before = c.hp;
+    c.hp = Math.min(c.def.hp, c.hp + RULES.restHeal);
+    healed[i] = c.hp - before;
+    state.players[i].restUsed = true;
+  });
+
+  cards[1].hp -= results[0].damage;
+  cards[0].hp -= results[1].damage;
+
+  const knockedOut: [boolean, boolean] = [false, false];
+  ([0, 1] as PlayerIndex[]).forEach((i) => {
+    const pl = state.players[i];
+    const c = cards[i];
+    if (c.hp <= 0) {
+      c.hp = 0;
+      knockedOut[i] = true;
+      pl.hand = pl.hand.filter((h) => h.uid !== c.uid);
+      pl.discard.push(c);
+      pl.lost += 1;
+    }
+    drawUpTo(pl);
+  });
+
+  state.round += 1;
+  const event: RoundEvent = {
+    round: state.round,
+    actions,
+    cards: [cards[0].def, cards[1].def],
+    damage: [results[0].damage, results[1].damage],
+    multipliers: [results[0].mult, results[1].mult],
+    healed,
+    knockedOut,
+  };
+  state.log.push(event);
+
+  // Win checks
+  const lost0 = p0.lost >= RULES.knockoutsToWin;
+  const lost1 = p1.lost >= RULES.knockoutsToWin;
+  const byHp = (): MatchState['winner'] => {
+    const hp0 = totalHp(p0), hp1 = totalHp(p1);
+    return hp0 === hp1 ? 'draw' : hp0 > hp1 ? 0 : 1;
+  };
+  if (lost0 && lost1) state.winner = RULES.tiebreakByHp ? byHp() : 'draw';
+  else if (lost1) state.winner = 0;
+  else if (lost0) state.winner = 1;
+  else if (state.round >= RULES.maxRounds) {
+    state.winner = p0.lost !== p1.lost ? (p0.lost < p1.lost ? 0 : 1) : byHp();
+  }
+  return state;
+}

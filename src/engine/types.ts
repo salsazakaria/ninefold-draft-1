@@ -1,0 +1,66 @@
+// Core types for the Ninefold rules engine.
+// Pure data, no UI: the same engine runs the phone game now and multiplayer servers later.
+
+export const ELEMENTS = [
+  'fire', 'water', 'grass', 'earth', 'lightning', 'ice', 'wind', 'light', 'dark',
+] as const;
+export type Element = (typeof ELEMENTS)[number];
+
+export const CLASSES = ['human', 'beast', 'elf', 'monster', 'machine'] as const;
+export type CardClass = (typeof CLASSES)[number];
+
+export const CARD_TYPES = ['berserker', 'vanguard', 'guardian', 'colossus'] as const;
+export type CardType = (typeof CARD_TYPES)[number];
+
+/** A card as designed (one origin or incarnation). */
+export interface CardDef {
+  id: string;          // unique card id, e.g. "dragon-knight-ekrim"
+  lineage: string;     // family id, e.g. "dragon-knight" (one per deck)
+  name: string;
+  cls: CardClass;
+  element: Element;
+  type: CardType;
+  atk: number;
+  hp: number;          // max HP; atk + hp = 14
+}
+
+/** A card inside a match, with its current HP. */
+export interface CardInstance {
+  uid: string;         // unique within the match
+  def: CardDef;
+  hp: number;
+}
+
+export interface PlayerState {
+  deck: CardInstance[];
+  hand: CardInstance[];
+  discard: CardInstance[];
+  lost: number;        // how many of this player's cards were knocked out
+  restUsed: boolean;
+}
+
+export type PlayerIndex = 0 | 1;
+
+export type Action =
+  | { kind: 'play'; uid: string }
+  | { kind: 'rest'; uid: string };
+
+export interface RoundEvent {
+  round: number;
+  actions: [Action, Action];
+  cards: [CardDef, CardDef];
+  damage: [number, number];      // damage dealt BY player 0 / player 1
+  multipliers: [number, number];
+  healed: [number, number];
+  knockedOut: [boolean, boolean];
+}
+
+export type Winner = PlayerIndex | 'draw' | null;
+
+export interface MatchState {
+  players: [PlayerState, PlayerState];
+  round: number;       // rounds completed
+  winner: Winner;
+  log: RoundEvent[];
+  seed: number;
+}

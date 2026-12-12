@@ -1,0 +1,87 @@
+// Balance simulation: plays many AI-vs-AI matches with random legal decks.
+// Run: npx tsx scripts/simulate.ts [matches]
+import {
+  ORIGINS, chooseAction, createMatch, createRng, randomDeck,
+  type AiLevel, type CardDef, type MatchState, type PlayerIndex,
+} from '../src/engine';
+import { resolveRound } from '../src/engine/match';
+
+import { RULES } from '../src/engine/rules';
+
+const N = Number(process.argv[2] ?? 20000);
+if (process.env.NF_TIEBREAK === 'off') RULES.tiebreakByHp = false;
+
+function play(decks: [CardDef[], CardDef[]], seed: number, levels: [AiLevel, AiLevel]): MatchState {
+  let state = createMatch(decks, seed);
+  const rng = createRng(seed * 7 + 1);
+  while (state.winner === null) {
+    const a0 = chooseAction(state, 0, levels[0], rng);
+    const a1 = chooseAction(state, 1, levels[1], rng);
+    state = resolveRound(state, [a0, a1]);
+  }
+  return state;
+}
+
+type Tally = Record<string, { games: number; wins: number }>;
+const add = (t: Tally, key: string, won: boolean) => {
+  t[key] ??= { games: 0, wins: 0 };
+  t[key].games++;
+  if (won) t[key].wins++;
+};
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+const byType: Tally = {}, byElement: Tally = {}, byClass: Tally = {}, byCard: Tally = {};
+let rounds = 0, timeouts = 0, draws = 0, doubleKos = 0, rests = 0, clashes = 0;
+const roundHist: Record<number, number> = {};
+
+for (let i = 0; i < N; i++) {
+  const decks: [CardDef[], CardDef[]] = [randomDeck(i * 2 + 1), randomDeck(i * 2 + 2)];
+  const s = play(decks, i + 1, ['smart', 'smart']);
+  rounds += s.round;
+  roundHist[s.round] = (roundHist[s.round] ?? 0) + 1;
+  if (s.winner === 'draw') draws++;
+  if (s.players[0].lost < 5 && s.players[1].lost < 5) timeouts++;
+  for (const e of s.log) {
+    clashes++;
+    if (e.knockedOut[0] && e.knockedOut[1]) doubleKos++;
+    rests += e.actions.filter((a) => a.kind === 'rest').length;
+  }
+  ([0, 1] as PlayerIndex[]).forEach((p) => {
+    const won = s.winner === p;
+    for (const c of decks[p]) {
+      add(byType, c.type, won);
+      add(byElement, c.element, won);
+      add(byClass, c.cls, won);
+      add(byCard, `${c.name} (${c.type} ${c.atk}/${c.hp})`, won);
+    }
+  });
+}
+
+// AI sanity check: smart should beat random clearly.
+let smartWins = 0;
+const M = Math.min(N, 5000);
+for (let i = 0; i < M; i++) {
+  const decks: [CardDef[], CardDef[]] = [randomDeck(900000 + i), randomDeck(800000 + i)];
+  if (play(decks, 500000 + i, ['smart', 'random']).winner === 0) smartWins++;
+}
+
+const show = (title: string, t: Tally) => {
+  console.log(`\n${title}`);
+  Object.entries(t)
+    .sort((a, b) => b[1].wins / b[1].games - a[1].wins / a[1].games)
+    .forEach(([k, v]) => console.log(`  ${k.padEnd(34)} ${pct(v.wins / v.games)}`));
+};
+
+console.log(`Matches: ${N} (smart AI vs smart AI, random decks of 10 from ${ORIGINS.length} origins)`);
+console.log(`Avg rounds: ${(rounds / N).toFixed(2)} | ended by round limit: ${pct(timeouts / N)} | draws: ${pct(draws / N)}`);
+console.log(`Double knockouts: ${pct(doubleKos / clashes)} of rounds | rests used per match: ${(rests / N).toFixed(2)}`);
+console.log('Rounds per match:', Object.entries(roundHist).map(([r, n]) => `${r}:${pct(n / N)}`).join(' '));
+console.log(`Smart AI vs random AI win rate: ${pct(smartWins / M)}`);
+show('Win rate of decks containing a card of each TYPE', byType);
+show('Win rate by ELEMENT', byElement);
+show('Win rate by CLASS', byClass);
+const cards = Object.entries(byCard).sort((a, b) => b[1].wins / b[1].games - a[1].wins / a[1].games);
+console.log('\nStrongest 5 cards:');
+cards.slice(0, 5).forEach(([k, v]) => console.log(`  ${k.padEnd(34)} ${pct(v.wins / v.games)}`));
+console.log('Weakest 5 cards:');
+cards.slice(-5).forEach(([k, v]) => console.log(`  ${k.padEnd(34)} ${pct(v.wins / v.games)}`));
