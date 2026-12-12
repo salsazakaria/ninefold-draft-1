@@ -1,7 +1,7 @@
 import type {
   Action, CardDef, CardInstance, MatchState, PlayerIndex, PlayerState, RoundEvent,
 } from './types';
-import { RULES, elementMultiplier } from './rules';
+import { RULES, elementMultiplier, firstStrike } from './rules';
 import { createRng, shuffle } from './random';
 
 const other = (p: PlayerIndex): PlayerIndex => (p === 0 ? 1 : 0);
@@ -93,8 +93,8 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
   // the other card out, that card never hits back.
   let firstStriker: PlayerIndex | null = null;
   const bothAttack = actions[0].kind === 'play' && actions[1].kind === 'play';
-  if (RULES.advantageStrikesFirst && bothAttack && results[0].mult !== results[1].mult) {
-    firstStriker = results[0].mult > results[1].mult ? 0 : 1;
+  if (bothAttack) {
+    firstStriker = firstStrike(cards[0].def.element, cards[1].def.element);
   }
   if (firstStriker !== null) {
     const second = other(firstStriker);

@@ -11,6 +11,8 @@ import { RULES } from '../src/engine/rules';
 const N = Number(process.argv[2] ?? 20000);
 if (process.env.NF_TIEBREAK === 'off') RULES.tiebreakByHp = false;
 if (process.env.NF_FIRST_STRIKE === 'off') RULES.advantageStrikesFirst = false;
+if (process.env.NF_LIGHTDARK === 'off') RULES.lightDarkStrikeFirst = false;
+if (process.env.NF_LD_MULT) RULES.lightDarkVsNature = Number(process.env.NF_LD_MULT);
 
 function play(decks: [CardDef[], CardDef[]], seed: number, levels: [AiLevel, AiLevel]): MatchState {
   let state = createMatch(decks, seed);

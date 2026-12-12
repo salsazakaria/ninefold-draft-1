@@ -10,6 +10,8 @@ export const RULES = {
   guardDamageTaken: 0.5,  // ...then take only this share of the hit (rounded down)
   guardsPerMatch: 1,
   advantageStrikesFirst: true, // the card with the element edge hits first
+  lightDarkStrikeFirst: false, // tested: too strong (Light/Dark ~60% win rate)
+  lightDarkVsNature: 1.25,     // Light/Dark deal x1.25 to nature elements
   synergyBonus: 1,        // +ATK when 2+ cards of the same class are in hand
   synergyMinCards: 2,
   lastStandAfterLost: 4,  // +ATK once a player has lost this many cards
@@ -44,6 +46,7 @@ export function elementMultiplier(attacker: Element, defender: Element): number 
   }
   if (BEATS[attacker].includes(defender)) return RULES.strong;
   if (BEATS[defender].includes(attacker)) return RULES.resisted;
+  if (isLightOrDark(attacker) && !isLightOrDark(defender)) return RULES.lightDarkVsNature;
   return 1;
 }
 
@@ -54,3 +57,21 @@ export const TYPE_STATS: Record<CardType, [number, number][]> = {
   guardian: [[6, 8], [5, 9]],
   colossus: [[4, 10], [3, 11]],
 };
+
+/**
+ * Who hits first when both cards attack: 0 = the first card, 1 = the second,
+ * null = both at the same time.
+ */
+export function firstStrike(a: Element, b: Element): 0 | 1 | null {
+  if (RULES.advantageStrikesFirst) {
+    const aBeats = BEATS[a].includes(b), bBeats = BEATS[b].includes(a);
+    if (aBeats && !bBeats) return 0;
+    if (bBeats && !aBeats) return 1;
+  }
+  if (RULES.lightDarkStrikeFirst) {
+    const la = isLightOrDark(a), lb = isLightOrDark(b);
+    if (la && !lb) return 0;
+    if (lb && !la) return 1;
+  }
+  return null;
+}
