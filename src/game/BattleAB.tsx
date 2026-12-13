@@ -8,7 +8,7 @@ import { abPreview, buildClash, buildSteps, type ClashView } from './clash';
 import { ELEMENT_STYLE, EMOTES, TYPE_INFO, abilityText, beatsText, cardTitle, weakToText } from './theme';
 import {
   BattleSlot, Bubble, DeckPile, ElementChartButton, ElementChartSheet, Empty, Label, Row, Won,
-} from './Battle';
+} from './Board';
 
 interface Props {
   decks: [CardDef[], CardDef[]];

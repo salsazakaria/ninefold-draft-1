@@ -22,7 +22,7 @@ npx tsx scripts/simulate-ab.ts 10000   # balance stats for Attack & Block mode
 - `src/engine/match.ts` — match setup and round resolution
 - `src/engine/ai.ts` — AI opponents (random, smart)
 - `scripts/simulate.ts` — balance simulation
-- `src/game/` — the prototype UI: `Battle.tsx` (battle board: round and element chart on the left; opponent hand / played row / battle / your played row / your hand in the middle; deck, wins and countdown on the right), `Card.tsx`, `clash.ts` (round summary, step-by-step clash math and matchup preview), `theme.ts` (element colors, ability text)
+- `src/game/` — the prototype UI: `BattleAB.tsx` (battle screen: turn and element chart on the left; opponent hand / played row / battle / your played row / your hand in the middle; deck, wins and clocks on the right), `Board.tsx` (shared board pieces), `Card.tsx`, `clash.ts` (round summary, step-by-step clash math and matchup preview), `theme.ts` (element colors, ability text)
 - `src/App.tsx` — home, matchmaking, result screens
 
 ## Rulesets
@@ -46,7 +46,9 @@ npx tsx scripts/simulate-ab.ts 10000   # balance stats for Attack & Block mode
 - Class synergy (+1 ATK), Last stand (+1 ATK after losing 4).
 - Win by knocking out 5 cards. If both reach 5 in the same round, more HP left wins. After 12 rounds: more knockouts, then more HP.
 
-## Attack & Block mode (new, default in the prototype)
+## Attack & Block (the game's ruleset)
+
+The prototype plays only Attack & Block. The older simultaneous rules (Classic, Rule 1 / Rule 2) stay in the engine for the balance scripts only.
 
 - Players take turns. The attacker picks a card face up; the defender sees it and picks a blocker (or Guards, once per match).
 - Strike order: an attacking Berserker always strikes first (First Blood). Otherwise the element edge strikes first. With no edge, the attacker strikes first.

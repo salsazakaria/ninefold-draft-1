@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  RULES, randomDeck, type CardDef, type GameMode, type MatchState,
+  RULES, randomDeck, type CardDef, type MatchState,
 } from './engine';
-import { Battle } from './game/Battle';
 import { BattleAB } from './game/BattleAB';
 import { Card } from './game/Card';
 import { ELEMENT_STYLE, TYPE_INFO, abilityText, beatsText, randomName } from './game/theme';
@@ -11,12 +10,12 @@ import { ELEMENTS, CARD_TYPES } from './engine';
 type Screen =
   | { kind: 'home' }
   | { kind: 'matchmaking' }
-  | { kind: 'battle'; decks: [CardDef[], CardDef[]]; seed: number; opponent: string; mode: GameMode }
+  | { kind: 'battle'; decks: [CardDef[], CardDef[]]; seed: number; opponent: string }
   | { kind: 'result'; state: MatchState; opponent: string };
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
-function HowToPlay({ onClose, mode }: { onClose: () => void; mode: GameMode }) {
+function HowToPlay({ onClose }: { onClose: () => void }) {
   return (
     <div className="absolute inset-0 z-30 flex flex-col bg-[#0b0b10]">
       <header className="flex items-center justify-between border-b border-white/10 px-4 py-3">
@@ -24,8 +23,7 @@ function HowToPlay({ onClose, mode }: { onClose: () => void; mode: GameMode }) {
         <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-sm text-zinc-400 active:bg-white/10">Close</button>
       </header>
       <div className="flex-1 overflow-y-auto px-4 py-4 text-sm leading-relaxed text-zinc-300">
-        {mode === 'attackBlock' ? (
-          <ol className="list-decimal space-y-2 pl-4">
+        <ol className="list-decimal space-y-2 pl-4">
             <li>Players take turns. On your turn you <b>attack</b>: pick a card and it's shown face up.</li>
             <li>Your opponent sees the attacker and picks one of their cards to <b>block</b> (or Guard). On their turn, you block.</li>
             <li>Damage = ATK × element: ×{RULES.strong} if strong, ×{RULES.resisted} if resisted, otherwise ×1.</li>
@@ -37,21 +35,10 @@ function HowToPlay({ onClose, mode }: { onClose: () => void; mode: GameMode }) {
             <li>Knock out {RULES.knockoutsToWin} cards to win. After {RULES.abMaxTurns} turns, more knockouts wins, then more HP left.</li>
             <li>+{RULES.synergyBonus} ATK with 2+ cards of the same class in hand. +{RULES.lastStandBonus} ATK after you lose {RULES.lastStandAfterLost} cards.</li>
           </ol>
-        ) : (
-          <ol className="list-decimal space-y-2 pl-4">
-            <li>Each round you and your opponent pick a card from your hand of {RULES.handSize} at the same time, within {RULES.pickSeconds} seconds.</li>
-            <li>The cards clash. Damage = ATK × element: ×{RULES.strong} if strong, ×{RULES.resisted} if resisted, otherwise ×1.</li>
-            <li>The card with the element edge strikes first. If it knocks the other card out, that card never hits back.</li>
-            <li>A card at 0 HP is knocked out. Damaged cards go back to your hand and stay face up, so your opponent can see them.</li>
-            <li>First to knock out {RULES.knockoutsToWin} cards wins. After {RULES.maxRounds} rounds, more knockouts wins, then more HP left.</li>
-            <li><b>Guard</b> once per match: heal +{RULES.guardHeal}, take half damage, but don't attack.</li>
-            <li>+{RULES.synergyBonus} ATK with 2+ cards of the same class in hand. +{RULES.lastStandBonus} ATK after you lose {RULES.lastStandAfterLost} cards.</li>
-          </ol>
-        )}
         <h3 className="mb-2 mt-5 font-bold text-white">Types</h3>
         <ul className="space-y-2">
           {CARD_TYPES.map((t) => (
-            <li key={t}><b className="text-white">{TYPE_INFO[t].label} · {TYPE_INFO[t].ability}:</b> {abilityText(t, mode)}</li>
+            <li key={t}><b className="text-white">{TYPE_INFO[t].label} · {TYPE_INFO[t].ability}:</b> {abilityText(t, 'attackBlock')}</li>
           ))}
         </ul>
         <h3 className="mb-2 mt-5 font-bold text-white">Elements</h3>
@@ -66,8 +53,8 @@ function HowToPlay({ onClose, mode }: { onClose: () => void; mode: GameMode }) {
   );
 }
 
-function Home({ deck, mode, onMode, onShuffle, onPlay }: {
-  deck: CardDef[]; mode: GameMode; onMode: (m: GameMode) => void; onShuffle: () => void; onPlay: () => void;
+function Home({ deck, onShuffle, onPlay }: {
+  deck: CardDef[]; onShuffle: () => void; onPlay: () => void;
 }) {
   const [help, setHelp] = useState(false);
   return (
@@ -88,19 +75,6 @@ function Home({ deck, mode, onMode, onShuffle, onPlay }: {
         </div>
       </div>
 
-      <div className="mt-6">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Mode</div>
-        <div className="grid grid-cols-2 gap-2">
-          {([['attackBlock', 'Attack & Block', 'Take turns. 3-min clock each.'], ['classic', 'Classic', 'Both pick at once. 14s per pick.']] as const).map(([m, name, desc]) => (
-            <button key={m} type="button" onClick={() => onMode(m)}
-              className={`rounded-xl border px-3 py-2 text-left ${mode === m ? 'border-amber-400 bg-amber-400/10' : 'border-white/15'}`}>
-              <div className="text-sm font-bold">{name}{m === 'attackBlock' && <span className="ml-1 text-[10px] text-amber-300">new</span>}</div>
-              <div className="text-[10px] leading-snug text-zinc-400">{desc}</div>
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div className="mt-auto flex flex-col gap-2">
         <button type="button" onClick={onPlay} className="rounded-2xl bg-amber-400 py-4 text-base font-extrabold text-black active:bg-amber-300">
           Play
@@ -109,12 +83,12 @@ function Home({ deck, mode, onMode, onShuffle, onPlay }: {
           How to play
         </button>
       </div>
-      {help && <HowToPlay mode={mode} onClose={() => setHelp(false)} />}
+      {help && <HowToPlay onClose={() => setHelp(false)} />}
     </div>
   );
 }
 
-function Matchmaking({ mode, onFound, onCancel }: { mode: GameMode; onFound: (name: string) => void; onCancel: () => void }) {
+function Matchmaking({ onFound, onCancel }: { onFound: (name: string) => void; onCancel: () => void }) {
   const [name, setName] = useState<string | null>(null);
   useEffect(() => {
     const t1 = window.setTimeout(() => setName(randomName()), 1500 + Math.random() * 2000);
@@ -138,7 +112,7 @@ function Matchmaking({ mode, onFound, onCancel }: { mode: GameMode; onFound: (na
           <div className="text-xs uppercase tracking-widest text-emerald-400">Opponent found</div>
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-zinc-700 text-2xl font-bold">{name[0].toUpperCase()}</div>
           <div className="text-lg font-bold">{name}</div>
-          <div className="text-xs text-zinc-500">{mode === 'attackBlock' ? `Attack & Block · ${Math.round(RULES.abTimeBankSeconds / 60)} min each` : `${RULES.maxRounds} rounds · ${RULES.pickSeconds}s per pick`}</div>
+          <div className="text-xs text-zinc-500">{`${Math.round(RULES.abTimeBankSeconds / 60)}-minute clock each`}</div>
         </>
       )}
     </div>
@@ -153,7 +127,7 @@ function Result({ state, opponent, onAgain, onHome }: { state: MatchState; oppon
     <div className="flex h-full flex-col px-5 py-6">
       <div className="mt-8 text-center">
         <div className={`text-4xl font-black ${color}`}>{title}</div>
-        <div className="mt-2 text-sm text-zinc-400">vs {opponent} · {state.round} rounds</div>
+        <div className="mt-2 text-sm text-zinc-400">vs {opponent} · {state.round} turns</div>
         <div className="mt-4 flex justify-center gap-8">
           <div><div className="text-3xl font-black">{opp.lost}</div><div className="text-[11px] uppercase text-zinc-500">Your KOs</div></div>
           <div><div className="text-3xl font-black">{me.lost}</div><div className="text-[11px] uppercase text-zinc-500">Their KOs</div></div>
@@ -184,28 +158,23 @@ function Result({ state, opponent, onAgain, onHome }: { state: MatchState; oppon
 
 export default function App() {
   const [deck, setDeck] = useState<CardDef[]>(() => randomDeck(newSeed()));
-  const [mode, setMode] = useState<GameMode>('attackBlock');
   const [screen, setScreen] = useState<Screen>({ kind: 'home' });
 
   const startBattle = (opponent: string) => {
-    setScreen({ kind: 'battle', decks: [deck, randomDeck(newSeed())], seed: newSeed(), opponent, mode });
+    setScreen({ kind: 'battle', decks: [deck, randomDeck(newSeed())], seed: newSeed(), opponent });
   };
 
   return (
     <div className="mx-auto h-[100dvh] max-w-[430px] overflow-hidden bg-[#0b0b10] text-white">
       {screen.kind === 'home' && (
-        <Home deck={deck} mode={mode} onMode={setMode}
+        <Home deck={deck}
           onShuffle={() => setDeck(randomDeck(newSeed()))} onPlay={() => setScreen({ kind: 'matchmaking' })} />
       )}
       {screen.kind === 'matchmaking' && (
-        <Matchmaking mode={mode} onFound={startBattle} onCancel={() => setScreen({ kind: 'home' })} />
+        <Matchmaking onFound={startBattle} onCancel={() => setScreen({ kind: 'home' })} />
       )}
       {screen.kind === 'battle' && (
-        screen.mode === 'attackBlock' ? (
-          <BattleAB key={screen.seed} decks={screen.decks} seed={screen.seed} opponent={screen.opponent}
-            onEnd={(state) => setScreen({ kind: 'result', state, opponent: screen.opponent })}
-            onQuit={() => setScreen({ kind: 'home' })} />
-        ) : <Battle key={screen.seed} decks={screen.decks} seed={screen.seed} opponent={screen.opponent}
+        <BattleAB key={screen.seed} decks={screen.decks} seed={screen.seed} opponent={screen.opponent}
           onEnd={(state) => setScreen({ kind: 'result', state, opponent: screen.opponent })}
           onQuit={() => setScreen({ kind: 'home' })} />
       )}
