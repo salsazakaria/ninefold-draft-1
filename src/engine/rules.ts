@@ -19,6 +19,7 @@ export const RULES = {
   shieldBlock: 1,
   vanguardAbility: 'endure' as 'pierce' | 'intercept' | 'endure' | 'resolute',
   endureHeal: 3,
+  endureCapped: true, // Endure cannot heal above max HP
   endureTrigger: 'survive' as 'kill' | 'survive', // heal after a knockout, or after any clash it survives
   shieldType: 'colossus' as CardType,    // Armor: this type takes shieldBlock less damage
   retaliateType: 'guardian' as CardType, // Retaliate: this type always hits back

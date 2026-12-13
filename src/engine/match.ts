@@ -126,7 +126,7 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
       const c = cards[i], foe = cards[other(i)];
       const triggered = RULES.endureTrigger === 'survive' || foe.hp <= 0;
       if (actions[i].kind === 'play' && c.def.type === 'vanguard' && c.hp > 0 && triggered) {
-        c.hp = Math.min(c.def.hp, c.hp + RULES.endureHeal);
+        c.hp = RULES.endureCapped ? Math.min(c.def.hp, c.hp + RULES.endureHeal) : c.hp + RULES.endureHeal;
       }
     });
   }

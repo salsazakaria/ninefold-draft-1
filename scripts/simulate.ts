@@ -27,6 +27,7 @@ if (process.env.NF_VANGUARD) RULES.vanguardAbility = process.env.NF_VANGUARD as 
 if (process.env.NF_BLOODLUST) RULES.endureHeal = Number(process.env.NF_BLOODLUST);
 if (process.env.NF_BL_TRIGGER) RULES.endureTrigger = process.env.NF_BL_TRIGGER as 'kill' | 'survive';
 if (process.env.NF_FB_ALWAYS === 'on') RULES.firstBloodAlways = true;
+if (process.env.NF_ENDURE_CAP === 'off') RULES.endureCapped = false;
 if (process.env.NF_SHIELD) RULES.shieldBlock = Number(process.env.NF_SHIELD);
 if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
 if (process.env.NF_VANGUARD_STATS) {
