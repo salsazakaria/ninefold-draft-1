@@ -6,7 +6,7 @@ import {
 } from '../src/engine';
 import { resolveRound } from '../src/engine/match';
 
-import { RULES } from '../src/engine/rules';
+import { RULES, applyRuleset, type RulesetName } from '../src/engine/rules';
 
 const N = Number(process.argv[2] ?? 20000);
 if (process.env.NF_TIEBREAK === 'off') RULES.tiebreakByHp = false;
@@ -30,6 +30,7 @@ if (process.env.NF_FB_ALWAYS === 'on') RULES.firstBloodAlways = true;
 if (process.env.NF_ENDURE_CAP === 'off') RULES.endureCapped = false;
 if (process.env.NF_DECK) (RULES as { deckSize: number }).deckSize = Number(process.env.NF_DECK);
 if (process.env.NF_WIN === 'most') RULES.winMode = 'mostKnockouts';
+if (process.env.NF_RULESET) applyRuleset(process.env.NF_RULESET as RulesetName);
 if (process.env.NF_SHIELD) RULES.shieldBlock = Number(process.env.NF_SHIELD);
 if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
 if (process.env.NF_VANGUARD_STATS) {

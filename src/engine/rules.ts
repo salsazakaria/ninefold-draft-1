@@ -115,3 +115,18 @@ export function firstStrike(
 
 /** Colossus Retaliate: hits back even when struck first or knocked out. */
 export const retaliates = (type: CardType) => RULES.typeAbilities && type === RULES.retaliateType;
+
+/**
+ * Named rulesets to compare in playtesting.
+ * Rule 1 (default): Endure capped at max HP, Colossus Armor 1.
+ * Rule 2: Endure can heal above max HP, Colossus Armor 2.
+ */
+export const RULESETS = {
+  rule1: { endureCapped: true, shieldBlock: 1 },
+  rule2: { endureCapped: false, shieldBlock: 2 },
+} as const;
+export type RulesetName = keyof typeof RULESETS;
+
+export function applyRuleset(name: RulesetName) {
+  Object.assign(RULES, RULESETS[name]);
+}

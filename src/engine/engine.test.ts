@@ -115,3 +115,13 @@ describe('type abilities', () => {
     expect(duel(b, v).firstStriker).toBe(0);
   });
 });
+
+describe('rulesets', () => {
+  it('switches between Rule 1 and Rule 2', async () => {
+    const { RULES, applyRuleset } = await import('./rules');
+    applyRuleset('rule2');
+    expect([RULES.endureCapped, RULES.shieldBlock]).toEqual([false, 2]);
+    applyRuleset('rule1');
+    expect([RULES.endureCapped, RULES.shieldBlock]).toEqual([true, 1]);
+  });
+});

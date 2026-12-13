@@ -21,7 +21,12 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 - `src/engine/ai.ts` — AI opponents (random, smart)
 - `scripts/simulate.ts` — balance simulation
 
-## Rules in short
+## Rulesets
+
+- **Rule 1 (default):** Endure heals up to max HP; Colossus Armor 1.
+- **Rule 2:** Endure can heal above max HP; Colossus Armor 2. Run `npm run simulate:rule2` to test it.
+
+## Rules in short (Rule 1)
 
 - Deck: 10 cards, one per lineage. Hand: 5, refilled after a knockout.
 - Each round both players play a card face down; both hit at once: damage = ATK × element multiplier (×1.5 strong, ×0.5 resisted, ×0.75 same element), rounded down.
