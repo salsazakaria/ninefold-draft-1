@@ -64,7 +64,9 @@ export function chooseAction(state: MatchState, me: PlayerIndex, level: AiLevel,
     const view = visibleHand(state, me);
     const unknown: CardInstance[] = ORIGINS
       .filter((d: CardDef) => !view.seenLineages.has(d.lineage))
-      .map((d: CardDef) => ({ uid: `guess-${d.id}`, def: d, hp: d.hp, revealed: false }));
+      .map((d: CardDef) => ({
+        uid: `guess-${d.id}`, def: d, hp: d.hp, revealed: false, atkBonus: 0, buffUsed: false,
+      }));
     scored = actions.map((a) => {
       const known = view.revealed.reduce((s, t) => s + evalVs(a, t), 0);
       const guess = unknown.length
@@ -73,6 +75,16 @@ export function chooseAction(state: MatchState, me: PlayerIndex, level: AiLevel,
       const slots = view.revealed.length + view.hiddenCount;
       return { a, score: (known + guess * view.hiddenCount) / Math.max(1, slots) };
     });
+  }
+  // Support: value a pending Buff, and aim it at the strongest revealed card.
+  for (const x of scored) {
+    const mine = myHand.find((c) => c.uid === x.a.uid)!;
+    if (mine.def.type !== 'support' || mine.buffUsed) continue;
+    const eligible = myHand.filter((h) => h.revealed && h.uid !== mine.uid);
+    if (eligible.length === 0) { x.score -= 1; continue; }
+    const target = eligible.reduce((b, h) => (h.def.atk + h.atkBonus > b.def.atk + b.atkBonus ? h : b));
+    x.a = { ...x.a, buffTarget: target.uid };
+    x.score += 2;
   }
   scored.sort((x, y) => y.score - x.score);
   if (scored.length > 1 && rng() < 0.2) return scored[1].a;

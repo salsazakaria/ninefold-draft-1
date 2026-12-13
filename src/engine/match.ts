@@ -16,7 +16,9 @@ function drawUpTo(player: PlayerState) {
 export function createMatch(decks: [CardDef[], CardDef[]], seed: number): MatchState {
   const rng = createRng(seed);
   const players = decks.map((deck, p) => {
-    const cards: CardInstance[] = deck.map((def, i) => ({ uid: `p${p}-${i}`, def, hp: def.hp, revealed: false }));
+    const cards: CardInstance[] = deck.map((def, i) => ({
+      uid: `p${p}-${i}`, def, hp: def.hp, revealed: false, atkBonus: 0, buffUsed: false,
+    }));
     const player: PlayerState = {
       deck: shuffle(cards, rng), hand: [], discard: [], lost: 0, guardsUsed: 0,
     };
@@ -38,7 +40,7 @@ export function legalActions(state: MatchState, p: PlayerIndex): Action[] {
 
 /** ATK a card attacks with this round, including synergy and last stand. */
 export function attackValue(player: PlayerState, card: CardInstance): number {
-  let atk = card.def.atk;
+  let atk = card.def.atk + (card.atkBonus ?? 0);
   const sameClass = player.hand.filter((c) => c.def.cls === card.def.cls).length;
   if (sameClass >= RULES.synergyMinCards) atk += RULES.synergyBonus;
   if (player.lost >= RULES.lastStandAfterLost) atk += RULES.lastStandBonus;
@@ -75,6 +77,19 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
     if (a.kind === 'guard' && state.players[i].guardsUsed >= RULES.guardsPerMatch) throw new Error(`Player ${i}: no guards left`);
     return card;
   }) as [CardInstance, CardInstance];
+
+  // Support Buff: before the clash, +ATK to one of your already revealed cards
+  // (not itself). Used once per Support; wasted if there is no revealed card.
+  ([0, 1] as PlayerIndex[]).forEach((i) => {
+    const c = cards[i];
+    if (c.def.type !== 'support' || c.buffUsed) return;
+    c.buffUsed = true;
+    const eligible = state.players[i].hand.filter((h) => h.revealed && h.uid !== c.uid);
+    if (eligible.length === 0) return;
+    const chosen = eligible.find((h) => h.uid === actions[i].buffTarget)
+      ?? eligible.reduce((best, h) => (h.def.atk + h.atkBonus > best.def.atk + best.atkBonus ? h : best));
+    chosen.atkBonus += RULES.buffBonus;
+  });
 
   // Both chosen cards are now face up for the rest of the match.
   cards.forEach((c) => { c.revealed = true; });

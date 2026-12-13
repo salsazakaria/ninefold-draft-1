@@ -1,6 +1,7 @@
 // Tests a chosen deck against many random decks.
 import { ORIGINS, chooseAction, createMatch, createRng, randomDeck, type CardDef } from '../src/engine';
 import { resolveRound } from '../src/engine/match';
+import { setTypeSplit, FIVE_TYPES } from '../src/engine/cards';
 import { RULES, applyRuleset, type RulesetName } from '../src/engine/rules';
 
 if (process.env.NF_ATK_FIRST) RULES.higherAtkStrikesFirst = process.env.NF_ATK_FIRST === 'on';
@@ -23,6 +24,7 @@ if (process.env.NF_DECK) (RULES as { deckSize: number }).deckSize = Number(proce
 if (process.env.NF_WIN === 'most') RULES.winMode = 'mostKnockouts';
 if (process.env.NF_RULESET) applyRuleset(process.env.NF_RULESET as RulesetName);
 if (process.env.NF_SAME) (RULES as { sameElement: number }).sameElement = Number(process.env.NF_SAME);
+if (process.env.NF_TYPES === '5') setTypeSplit(FIVE_TYPES);
 if (process.env.NF_SHIELD) RULES.shieldBlock = Number(process.env.NF_SHIELD);
 if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
 if (process.env.NF_VANGUARD_STATS) {

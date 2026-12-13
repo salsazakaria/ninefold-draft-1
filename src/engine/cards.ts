@@ -6,24 +6,25 @@ import { createRng, shuffle } from './random';
  * V1 placeholder origins: one lineage per class x element (45 total).
  * Names and art come in V2; stats follow the 8 / 15 / 14 / 8 type split.
  */
-const TYPE_POOL: CardType[] = [
-  ...Array<CardType>(8).fill('berserker'),
-  ...Array<CardType>(15).fill('vanguard'),
-  ...Array<CardType>(14).fill('guardian'),
-  ...Array<CardType>(8).fill('colossus'),
-];
+export type TypeSplit = Record<CardType, number>;
+export const FOUR_TYPES: TypeSplit = { berserker: 8, vanguard: 15, guardian: 14, colossus: 8, support: 0 };
+export const FIVE_TYPES: TypeSplit = { berserker: 9, vanguard: 9, guardian: 9, colossus: 9, support: 9 };
+
+const poolFor = (split: TypeSplit): CardType[] =>
+  (Object.keys(split) as CardType[]).flatMap((t) => Array<CardType>(split[t]).fill(t));
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-function buildPlaceholderOrigins(): CardDef[] {
-  const types = shuffle(TYPE_POOL, createRng(9));
-  const counters: Record<CardType, number> = { berserker: 0, vanguard: 0, guardian: 0, colossus: 0 };
+function buildPlaceholderOrigins(split: TypeSplit): CardDef[] {
+  const types = shuffle(poolFor(split), createRng(9));
+  const counters: Record<CardType, number> = { berserker: 0, vanguard: 0, guardian: 0, colossus: 0, support: 0 };
   const cards: CardDef[] = [];
   let i = 0;
   for (const cls of CLASSES) {
     for (const element of ELEMENTS) {
       const type = types[i++];
-      const [atk, hp] = TYPE_STATS[type][counters[type]++ % 2];
+      const options = TYPE_STATS[type];
+      const [atk, hp] = options[counters[type]++ % options.length];
       const lineage = `${element}-${cls}`;
       cards.push({
         id: `${lineage}-origin`,
@@ -40,11 +41,18 @@ function buildPlaceholderOrigins(): CardDef[] {
   return cards;
 }
 
-export const ORIGINS: CardDef[] = buildPlaceholderOrigins();
+export const ORIGINS: CardDef[] = buildPlaceholderOrigins(FOUR_TYPES);
 
 export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries(
   ORIGINS.map((c) => [c.id, c]),
 );
+
+/** Rebuilds the placeholder origins with another type split (for testing). */
+export function setTypeSplit(split: TypeSplit) {
+  ORIGINS.splice(0, ORIGINS.length, ...buildPlaceholderOrigins(split));
+  for (const k of Object.keys(CARD_BY_ID)) delete CARD_BY_ID[k];
+  for (const c of ORIGINS) CARD_BY_ID[c.id] = c;
+}
 
 const isLD = (c: CardDef) => c.element === 'light' || c.element === 'dark';
 

@@ -9,7 +9,7 @@ export type Element = (typeof ELEMENTS)[number];
 export const CLASSES = ['human', 'beast', 'elf', 'monster', 'machine'] as const;
 export type CardClass = (typeof CLASSES)[number];
 
-export const CARD_TYPES = ['berserker', 'vanguard', 'guardian', 'colossus'] as const;
+export const CARD_TYPES = ['berserker', 'vanguard', 'guardian', 'colossus', 'support'] as const;
 export type CardType = (typeof CARD_TYPES)[number];
 
 /** A card as designed (one origin or incarnation). */
@@ -30,6 +30,8 @@ export interface CardInstance {
   def: CardDef;
   hp: number;
   revealed: boolean;   // true once played or guarded: the opponent can see it and its HP
+  atkBonus: number;    // permanent ATK from Support's Buff
+  buffUsed: boolean; // Support only: Buff happens once per match
 }
 
 export interface PlayerState {
@@ -43,8 +45,8 @@ export interface PlayerState {
 export type PlayerIndex = 0 | 1;
 
 export type Action =
-  | { kind: 'play'; uid: string }
-  | { kind: 'guard'; uid: string };
+  | { kind: 'play'; uid: string; buffTarget?: string }
+  | { kind: 'guard'; uid: string; buffTarget?: string };
 
 export interface RoundEvent {
   round: number;

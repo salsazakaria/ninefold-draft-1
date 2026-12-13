@@ -25,6 +25,7 @@ export const RULES = {
   // Type abilities: Berserker First Blood, Vanguard Endure (heal +3 after surviving a clash), Guardian Retaliate, Colossus Armor
   typeAbilities: true,
   shieldBlock: 2,
+  buffBonus: 2, // Support: permanent +ATK to one of your revealed cards, once per Support
   vanguardAbility: 'endure' as 'pierce' | 'intercept' | 'endure' | 'resolute',
   endureHeal: 3,
   endureCapped: false, // Endure cannot heal above max HP
@@ -34,7 +35,7 @@ export const RULES = {
   firstBloodAlways: false, // Berserker strikes first even against elements that beat it
   vanguardStandsFirm: false, // First Blood does not work against Vanguards              // all damage is multiplied by this
   // Damage blocked per hit, by the defending card's type.
-  armor: { berserker: 0, vanguard: 0, guardian: 0, colossus: 0 } as Record<CardType, number>,     // Light/Dark deal x1.25 to nature elements
+  armor: { berserker: 0, vanguard: 0, guardian: 0, colossus: 0, support: 0 } as Record<CardType, number>,     // Light/Dark deal x1.25 to nature elements
   synergyBonus: 1,        // +ATK when 2+ cards of the same class are in hand
   synergyMinCards: 2,
   lastStandAfterLost: 4,  // +ATK once a player has lost this many cards
@@ -79,6 +80,7 @@ export const TYPE_STATS: Record<CardType, [number, number][]> = {
   vanguard: [[9, 5], [8, 6]],
   guardian: [[6, 8], [5, 9]],
   colossus: [[4, 10], [3, 11]],
+  support: [[7, 7]],
 };
 
 /**
