@@ -13,7 +13,7 @@ if (process.env.NF_TIEBREAK === 'off') RULES.tiebreakByHp = false;
 if (process.env.NF_FIRST_STRIKE === 'off') RULES.advantageStrikesFirst = false;
 if (process.env.NF_LIGHTDARK === 'off') RULES.lightDarkStrikeFirst = false;
 if (process.env.NF_ATK_FIRST) RULES.higherAtkStrikesFirst = process.env.NF_ATK_FIRST === 'on';
-if (process.env.NF_MAX_ROUNDS) (RULES as { maxRounds: number }).maxRounds = Number(process.env.NF_MAX_ROUNDS);
+if (process.env.NF_MAX_ROUNDS) RULES.maxRounds = Number(process.env.NF_MAX_ROUNDS);
 if (process.env.NF_ARMOR) { const [g, c] = process.env.NF_ARMOR.split(',').map(Number); RULES.armor.guardian = g; RULES.armor.colossus = c; }
 if (process.env.NF_BERSERKER) {
   // e.g. "10,3;9,4" replaces the 11/3 and 10/4 Berserker lines

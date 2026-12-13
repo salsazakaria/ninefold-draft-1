@@ -12,7 +12,8 @@ export const RULES = {
   // 'firstTo': first to knockoutsToWin wins. 'mostKnockouts': play until a player
   // runs out of cards or maxRounds, then most knockouts wins (HP breaks ties).
   winMode: 'firstTo' as 'firstTo' | 'mostKnockouts',
-  maxRounds: 12,
+  maxRounds: 12 as number,
+  pickSeconds: 10 as number, // time limit to choose a card each round (used by the UI)
   guardHeal: 2,           // Guard: heal this much first...
   guardDamageTaken: 0.5,  // ...then take only this share of the hit (rounded down)
   guardsPerMatch: 1,
@@ -126,8 +127,8 @@ export const retaliates = (type: CardType) => RULES.typeAbilities && type === RU
  * Rule 2: Endure can heal above max HP, Colossus Armor 2.
  */
 export const RULESETS = {
-  rule1: { endureCapped: true, shieldBlock: 1, maxLightDark: 99, hiddenHands: false },
-  rule2: { endureCapped: false, shieldBlock: 2, maxLightDark: 2, hiddenHands: true },
+  rule1: { endureCapped: true, shieldBlock: 1, maxLightDark: 99, hiddenHands: false, maxRounds: 12, pickSeconds: 10 },
+  rule2: { endureCapped: false, shieldBlock: 2, maxLightDark: 2, hiddenHands: true, maxRounds: 14, pickSeconds: 15 },
 } as const;
 export type RulesetName = keyof typeof RULESETS;
 
