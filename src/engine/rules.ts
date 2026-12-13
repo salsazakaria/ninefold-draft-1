@@ -128,7 +128,7 @@ export const retaliates = (type: CardType) => RULES.typeAbilities && type === RU
  */
 export const RULESETS = {
   rule1: { endureCapped: true, shieldBlock: 1, maxLightDark: 99, hiddenHands: false, maxRounds: 12, pickSeconds: 10 },
-  rule2: { endureCapped: false, shieldBlock: 2, maxLightDark: 2, hiddenHands: true, maxRounds: 14, pickSeconds: 15 },
+  rule2: { endureCapped: false, shieldBlock: 2, maxLightDark: 2, hiddenHands: true, maxRounds: 14, pickSeconds: 14 },
 } as const;
 export type RulesetName = keyof typeof RULESETS;
 
