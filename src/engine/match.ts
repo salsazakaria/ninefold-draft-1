@@ -16,7 +16,7 @@ function drawUpTo(player: PlayerState) {
 export function createMatch(decks: [CardDef[], CardDef[]], seed: number): MatchState {
   const rng = createRng(seed);
   const players = decks.map((deck, p) => {
-    const cards: CardInstance[] = deck.map((def, i) => ({ uid: `p${p}-${i}`, def, hp: def.hp }));
+    const cards: CardInstance[] = deck.map((def, i) => ({ uid: `p${p}-${i}`, def, hp: def.hp, revealed: false }));
     const player: PlayerState = {
       deck: shuffle(cards, rng), hand: [], discard: [], lost: 0, guardsUsed: 0,
     };
@@ -75,6 +75,9 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
     if (a.kind === 'guard' && state.players[i].guardsUsed >= RULES.guardsPerMatch) throw new Error(`Player ${i}: no guards left`);
     return card;
   }) as [CardInstance, CardInstance];
+
+  // Both chosen cards are now face up for the rest of the match.
+  cards.forEach((c) => { c.revealed = true; });
 
   // Damage is worked out from the start-of-round hands (synergy, last stand).
   const results = ([0, 1] as PlayerIndex[]).map((i) => {
@@ -179,4 +182,14 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
     }
   }
   return state;
+}
+
+/** What a player can see of the opponent: revealed cards, plus how many are hidden. */
+export function visibleHand(state: MatchState, viewer: PlayerIndex) {
+  const opp = state.players[viewer === 0 ? 1 : 0];
+  return {
+    revealed: opp.hand.filter((c) => c.revealed),
+    hiddenCount: opp.hand.filter((c) => !c.revealed).length,
+    seenLineages: new Set([...opp.hand.filter((c) => c.revealed), ...opp.discard].map((c) => c.def.lineage)),
+  };
 }

@@ -24,7 +24,7 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 ## Rulesets
 
 - **Rule 1 (default):** Endure heals up to max HP; Colossus Armor 1.
-- **Rule 2:** Endure can heal above max HP; Colossus Armor 2; at most 2 Light or Dark cards per deck. Run `npm run simulate:rule2` to test it.
+- **Rule 2:** Endure can heal above max HP; Colossus Armor 2; at most 2 Light or Dark cards per deck; hidden hands (unplayed cards are secret, played cards stay face up with HP). Run `npm run simulate:rule2` to test it.
 
 ## Rules in short (Rule 1)
 

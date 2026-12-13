@@ -125,3 +125,17 @@ describe('rulesets', () => {
     expect([RULES.endureCapped, RULES.shieldBlock]).toEqual([true, 1]);
   });
 });
+
+describe('hidden hands', () => {
+  it('reveals both played cards and keeps the rest hidden', () => {
+    const s0 = createMatch([randomDeck(21), randomDeck(22)], 5);
+    const a = s0.players[0].hand[0], b = s0.players[1].hand[0];
+    expect(s0.players[0].hand.every((c) => !c.revealed)).toBe(true);
+    const s1 = resolveRound(s0, [{ kind: 'play', uid: a.uid }, { kind: 'guard', uid: b.uid }]);
+    const stillA = s1.players[0].hand.find((c) => c.uid === a.uid);
+    const stillB = s1.players[1].hand.find((c) => c.uid === b.uid);
+    if (stillA) expect(stillA.revealed).toBe(true);
+    if (stillB) expect(stillB.revealed).toBe(true);
+    expect(s1.players[0].hand.filter((c) => c.uid !== a.uid).every((c) => !c.revealed)).toBe(true);
+  });
+});

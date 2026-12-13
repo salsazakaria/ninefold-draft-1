@@ -1,6 +1,8 @@
 import type { Action, CardInstance, MatchState, PlayerIndex } from './types';
 import { RULES, firstStrike, retaliates } from './rules';
-import { attackValue, damageFor, legalActions } from './match';
+import { attackValue, damageFor, legalActions, visibleHand } from './match';
+import { ORIGINS } from './cards';
+import type { CardDef } from './types';
 import { type Rng, pick } from './random';
 
 export type AiLevel = 'random' | 'smart';
@@ -43,17 +45,35 @@ export function chooseAction(state: MatchState, me: PlayerIndex, level: AiLevel,
   if (level === 'random') return pick(actions, rng);
 
   const opp = (me === 0 ? 1 : 0) as PlayerIndex;
-  const theirHand = state.players[opp].hand;
   const myHand = state.players[me].hand;
-
-  const scored = actions.map((a) => {
+  const evalVs = (a: Action, t: CardInstance) => {
     const mine = myHand.find((c) => c.uid === a.uid)!;
-    const values = theirHand.map((t) =>
-      a.kind === 'play' ? clashValue(state, me, mine, t) : guardValue(state, me, mine, t),
-    );
-    const avg = values.reduce((s, v) => s + v, 0) / values.length;
-    return { a, score: avg };
-  });
+    return a.kind === 'play' ? clashValue(state, me, mine, t) : guardValue(state, me, mine, t);
+  };
+
+  let scored: { a: Action; score: number }[];
+  if (!RULES.hiddenHands) {
+    // Older mode: the AI sees the whole opposing hand.
+    const theirHand = state.players[opp].hand;
+    scored = actions.map((a) => ({
+      a, score: theirHand.reduce((s, t) => s + evalVs(a, t), 0) / theirHand.length,
+    }));
+  } else {
+    // Fair mode: known revealed cards, plus a guess for each hidden card
+    // (any card the AI has not yet seen from this opponent).
+    const view = visibleHand(state, me);
+    const unknown: CardInstance[] = ORIGINS
+      .filter((d: CardDef) => !view.seenLineages.has(d.lineage))
+      .map((d: CardDef) => ({ uid: `guess-${d.id}`, def: d, hp: d.hp, revealed: false }));
+    scored = actions.map((a) => {
+      const known = view.revealed.reduce((s, t) => s + evalVs(a, t), 0);
+      const guess = unknown.length
+        ? unknown.reduce((s, t) => s + evalVs(a, t), 0) / unknown.length
+        : 0;
+      const slots = view.revealed.length + view.hiddenCount;
+      return { a, score: (known + guess * view.hiddenCount) / Math.max(1, slots) };
+    });
+  }
   scored.sort((x, y) => y.score - x.score);
   if (scored.length > 1 && rng() < 0.2) return scored[1].a;
   return scored[0].a;

@@ -29,6 +29,7 @@ export interface CardInstance {
   uid: string;         // unique within the match
   def: CardDef;
   hp: number;
+  revealed: boolean;   // true once played or guarded: the opponent can see it and its HP
 }
 
 export interface PlayerState {
