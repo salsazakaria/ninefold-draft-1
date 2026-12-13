@@ -19,6 +19,8 @@ if (process.env.NF_BLOODLUST) RULES.endureHeal = Number(process.env.NF_BLOODLUST
 if (process.env.NF_BL_TRIGGER) RULES.endureTrigger = process.env.NF_BL_TRIGGER as 'kill' | 'survive';
 if (process.env.NF_FB_ALWAYS === 'on') RULES.firstBloodAlways = true;
 if (process.env.NF_ENDURE_CAP === 'off') RULES.endureCapped = false;
+if (process.env.NF_DECK) (RULES as { deckSize: number }).deckSize = Number(process.env.NF_DECK);
+if (process.env.NF_WIN === 'most') RULES.winMode = 'mostKnockouts';
 if (process.env.NF_SHIELD) RULES.shieldBlock = Number(process.env.NF_SHIELD);
 if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
 if (process.env.NF_VANGUARD_STATS) {
@@ -43,6 +45,6 @@ function winRate(deckFor: (i: number) => CardDef[]) {
 }
 const nature = pool((c) => c.element !== 'light' && c.element !== 'dark');
 console.log(`Light/Dark x${RULES.lightDarkVsNature} vs nature`);
-console.log('  All Light + Dark deck (10 cards) vs random decks:', winRate(() => ld));
-console.log('  5 Light/Dark + 5 random nature vs random decks:  ', winRate((i) => [...ld.slice(0, 5), ...randomDeck(i + 5, nature, 5)]));
+console.log('  All Light + Dark deck (10 cards) vs random decks:', winRate(() => ld.slice(0, RULES.deckSize)));
+console.log('  5 Light/Dark + 5 random nature vs random decks:  ', winRate((i) => [...ld.slice(0, Math.floor(RULES.deckSize / 2)), ...randomDeck(i + 5, nature, Math.ceil(RULES.deckSize / 2))]));
 console.log('  Random deck vs random decks (baseline):         ', winRate((i) => randomDeck(i + 999)));

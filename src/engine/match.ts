@@ -159,17 +159,24 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
   state.log.push(event);
 
   // Win checks
-  const lost0 = p0.lost >= RULES.knockoutsToWin;
-  const lost1 = p1.lost >= RULES.knockoutsToWin;
   const byHp = (): MatchState['winner'] => {
     const hp0 = totalHp(p0), hp1 = totalHp(p1);
     return hp0 === hp1 ? 'draw' : hp0 > hp1 ? 0 : 1;
   };
-  if (lost0 && lost1) state.winner = RULES.tiebreakByHp ? byHp() : 'draw';
-  else if (lost1) state.winner = 0;
-  else if (lost0) state.winner = 1;
-  else if (state.round >= RULES.maxRounds) {
-    state.winner = p0.lost !== p1.lost ? (p0.lost < p1.lost ? 0 : 1) : byHp();
+  if (RULES.winMode === 'mostKnockouts') {
+    const outOfCards = p0.hand.length === 0 || p1.hand.length === 0;
+    if (outOfCards || state.round >= RULES.maxRounds) {
+      state.winner = p0.lost !== p1.lost ? (p0.lost < p1.lost ? 0 : 1) : byHp();
+    }
+  } else {
+    const lost0 = p0.lost >= RULES.knockoutsToWin;
+    const lost1 = p1.lost >= RULES.knockoutsToWin;
+    if (lost0 && lost1) state.winner = RULES.tiebreakByHp ? byHp() : 'draw';
+    else if (lost1) state.winner = 0;
+    else if (lost0) state.winner = 1;
+    else if (state.round >= RULES.maxRounds) {
+      state.winner = p0.lost !== p1.lost ? (p0.lost < p1.lost ? 0 : 1) : byHp();
+    }
   }
   return state;
 }

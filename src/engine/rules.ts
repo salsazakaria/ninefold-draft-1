@@ -5,6 +5,9 @@ export const RULES = {
   deckSize: 10,
   handSize: 5,
   knockoutsToWin: 5,
+  // 'firstTo': first to knockoutsToWin wins. 'mostKnockouts': play until a player
+  // runs out of cards or maxRounds, then most knockouts wins (HP breaks ties).
+  winMode: 'firstTo' as 'firstTo' | 'mostKnockouts',
   maxRounds: 12,
   guardHeal: 2,           // Guard: heal this much first...
   guardDamageTaken: 0.5,  // ...then take only this share of the hit (rounded down)

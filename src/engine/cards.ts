@@ -1,5 +1,5 @@
 import { CLASSES, ELEMENTS, type CardDef, type CardType } from './types';
-import { TYPE_STATS } from './rules';
+import { RULES, TYPE_STATS } from './rules';
 import { createRng, shuffle } from './random';
 
 /**
@@ -47,12 +47,12 @@ export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries(
 );
 
 /** A random legal deck: 10 cards, one per lineage. */
-export function randomDeck(seed: number, pool: CardDef[] = ORIGINS, size = 10): CardDef[] {
+export function randomDeck(seed: number, pool: CardDef[] = ORIGINS, size: number = RULES.deckSize): CardDef[] {
   return shuffle(pool, createRng(seed)).slice(0, size);
 }
 
 /** Checks the deck rules: exact size, one card per lineage. */
-export function validateDeck(deck: CardDef[], size = 10): string | null {
+export function validateDeck(deck: CardDef[], size: number = RULES.deckSize): string | null {
   if (deck.length !== size) return `Deck must have ${size} cards`;
   const lineages = new Set(deck.map((c) => c.lineage));
   if (lineages.size !== deck.length) return 'Only one card per lineage';
