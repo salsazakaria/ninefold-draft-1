@@ -21,7 +21,7 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 - `src/engine/match.ts` — match setup and round resolution
 - `src/engine/ai.ts` — AI opponents (random, smart)
 - `scripts/simulate.ts` — balance simulation
-- `src/game/` — the prototype UI: `Battle.tsx` (battle screen), `ClashOverlay.tsx` (round result), `Card.tsx`, `clash.ts` (round summary and matchup preview), `theme.ts` (element colors, ability text)
+- `src/game/` — the prototype UI: `Battle.tsx` (battle board: opponent hand / played row / battle + countdown / your played row / your hand, with deck and wins on the right), `Card.tsx`, `clash.ts` (round summary and matchup preview), `theme.ts` (element colors, ability text)
 - `src/App.tsx` — home, matchmaking, result screens
 
 ## Rulesets

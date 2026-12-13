@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  RULES, applyRuleset, randomDeck, type CardDef, type MatchState, type RulesetName,
+  RULES, randomDeck, type CardDef, type MatchState,
 } from './engine';
 import { Battle } from './game/Battle';
 import { Card } from './game/Card';
@@ -50,8 +50,8 @@ function HowToPlay({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Home({ deck, ruleset, onRuleset, onShuffle, onPlay }: {
-  deck: CardDef[]; ruleset: RulesetName; onRuleset: (r: RulesetName) => void; onShuffle: () => void; onPlay: () => void;
+function Home({ deck, onShuffle, onPlay }: {
+  deck: CardDef[]; onShuffle: () => void; onPlay: () => void;
 }) {
   const [help, setHelp] = useState(false);
   return (
@@ -69,21 +69,6 @@ function Home({ deck, ruleset, onRuleset, onShuffle, onPlay }: {
         </div>
         <div className="grid grid-cols-5 justify-items-center gap-2">
           {deck.map((c) => <Card key={c.id} def={c} size="mini" />)}
-        </div>
-      </div>
-
-      <div className="mt-6">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Ruleset</div>
-        <div className="grid grid-cols-2 gap-2">
-          {(['rule2', 'rule1'] as RulesetName[]).map((r) => (
-            <button key={r} type="button" onClick={() => onRuleset(r)}
-              className={`rounded-xl border px-3 py-2 text-left ${ruleset === r ? 'border-amber-400 bg-amber-400/10' : 'border-white/15'}`}>
-              <div className="text-sm font-bold">{r === 'rule2' ? 'Rule 2' : 'Rule 1'}{r === 'rule2' && <span className="ml-1 text-[10px] text-amber-300">default</span>}</div>
-              <div className="text-[10px] leading-snug text-zinc-400">
-                {r === 'rule2' ? 'Hidden hands, 14 rounds, 14s, Armor 2' : 'Open hands, 12 rounds, 10s, Armor 1'}
-              </div>
-            </button>
-          ))}
         </div>
       </div>
 
@@ -169,15 +154,8 @@ function Result({ state, opponent, onAgain, onHome }: { state: MatchState; oppon
 }
 
 export default function App() {
-  const [ruleset, setRuleset] = useState<RulesetName>('rule2');
   const [deck, setDeck] = useState<CardDef[]>(() => randomDeck(newSeed()));
   const [screen, setScreen] = useState<Screen>({ kind: 'home' });
-
-  const changeRuleset = (r: RulesetName) => {
-    applyRuleset(r);
-    setRuleset(r);
-    setDeck(randomDeck(newSeed())); // the Light/Dark limit differs per ruleset
-  };
 
   const startBattle = (opponent: string) => {
     setScreen({ kind: 'battle', decks: [deck, randomDeck(newSeed())], seed: newSeed(), opponent });
@@ -186,7 +164,7 @@ export default function App() {
   return (
     <div className="mx-auto h-[100dvh] max-w-[430px] overflow-hidden bg-[#0b0b10] text-white">
       {screen.kind === 'home' && (
-        <Home deck={deck} ruleset={ruleset} onRuleset={changeRuleset}
+        <Home deck={deck}
           onShuffle={() => setDeck(randomDeck(newSeed()))} onPlay={() => setScreen({ kind: 'matchmaking' })} />
       )}
       {screen.kind === 'matchmaking' && (

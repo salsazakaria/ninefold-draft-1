@@ -20,6 +20,7 @@ export interface ClashSide {
 
 export interface ClashView {
   round: number;
+  uids: [string, string];
   sides: [ClashSide, ClashSide];
   lines: string[];
 }
@@ -81,7 +82,7 @@ export function buildClash(prev: MatchState, next: MatchState, actions: [Action,
   sides.forEach((s, i) => {
     if (s.endure) lines.push(`${whose[i]} Vanguard Endured: +${RULES.endureHeal} HP.`);
   });
-  return { round: ev.round, sides, lines };
+  return { round: ev.round, uids: [actions[0].uid, actions[1].uid], sides, lines };
 }
 
 /** Quick preview: my card attacking into one of their known cards. */
