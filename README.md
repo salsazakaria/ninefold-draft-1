@@ -23,10 +23,10 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 
 ## Rulesets
 
-- **Rule 1 (default):** Endure heals up to max HP; Colossus Armor 1.
-- **Rule 2:** Endure can heal above max HP; Colossus Armor 2; at most 2 Light or Dark cards per deck; hidden hands (unplayed cards are secret, played cards stay face up with HP); 14-round limit; 14 seconds per pick. Run `npm run simulate:rule2` to test it.
+- **Rule 1 (reference only):** Endure heals up to max HP; Colossus Armor 1.
+- **Rule 2 (default):** Endure can heal above max HP; Colossus Armor 2; at most 2 Light or Dark cards per deck; hidden hands (unplayed cards are secret, played cards stay face up with HP); 14-round limit; 14 seconds per pick. 
 
-## Rules in short (Rule 1)
+## Rules in short (core rules; see Rulesets for Rule 2 settings)
 
 - Deck: 10 cards, one per lineage. Hand: 5, refilled after a knockout.
 - Each round both players play a card face down; both hit at once: damage = ATK × element multiplier (×1.5 strong, ×0.5 resisted, otherwise ×1), rounded down.

@@ -102,11 +102,11 @@ describe('type abilities', () => {
     return resolveRound(s0, [{ kind: 'play', uid: x.uid }, { kind: 'play', uid: y.uid }]).log[0];
   };
 
-  it('Colossus armor blocks 1 damage', () => {
+  it('Colossus armor blocks damage', () => {
     const col = ORIGINS.find((c) => c.type === 'colossus' && c.element === 'earth') ?? ORIGINS.find((c) => c.type === 'colossus')!;
     const atk = ORIGINS.find((c) => c.type === 'vanguard' && elementMultiplier(c.element, col.element) === 1 && elementMultiplier(col.element, c.element) === 1)!;
     const e = duel(atk, col);
-    expect(e.damage[0]).toBe(Math.max(0, atk.atk - 1));
+    expect(e.damage[0]).toBe(Math.max(0, atk.atk - RULES.shieldBlock));
   });
 
   it('Berserker strikes first in a neutral clash', () => {
@@ -123,6 +123,7 @@ describe('rulesets', () => {
     expect([RULES.endureCapped, RULES.shieldBlock]).toEqual([false, 2]);
     applyRuleset('rule1');
     expect([RULES.endureCapped, RULES.shieldBlock]).toEqual([true, 1]);
+    applyRuleset('rule2');
   });
 });
 

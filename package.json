@@ -10,8 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "simulate": "tsx scripts/simulate.ts",
-    "deck-test": "tsx scripts/deck-test.ts",
-    "simulate:rule2": "NF_RULESET=rule2 tsx scripts/simulate.ts"
+    "deck-test": "tsx scripts/deck-test.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

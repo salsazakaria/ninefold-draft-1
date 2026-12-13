@@ -3,17 +3,17 @@ import type { CardType, Element } from './types';
 /** All tunable numbers live here, so balance changes never touch logic. */
 export const RULES = {
   deckSize: 10,
-  maxLightDark: 99 as number, // most Light + Dark cards allowed in one deck
+  maxLightDark: 2 as number, // most Light + Dark cards allowed in one deck
   // Hidden hands: unplayed cards are secret, played cards stay face up with HP.
   // The AI then only sees revealed cards and guesses the rest.
-  hiddenHands: false,
+  hiddenHands: true,
   handSize: 5,
   knockoutsToWin: 5,
   // 'firstTo': first to knockoutsToWin wins. 'mostKnockouts': play until a player
   // runs out of cards or maxRounds, then most knockouts wins (HP breaks ties).
   winMode: 'firstTo' as 'firstTo' | 'mostKnockouts',
-  maxRounds: 12 as number,
-  pickSeconds: 10 as number, // time limit to choose a card each round (used by the UI)
+  maxRounds: 14 as number,
+  pickSeconds: 14 as number, // time limit to choose a card each round (used by the UI)
   guardHeal: 2,           // Guard: heal this much first...
   guardDamageTaken: 0.5,  // ...then take only this share of the hit (rounded down)
   guardsPerMatch: 1,
@@ -24,10 +24,10 @@ export const RULES = {
   damageScale: 1,
   // Type abilities: Berserker First Blood, Vanguard Endure (heal +3 after surviving a clash), Guardian Retaliate, Colossus Armor
   typeAbilities: true,
-  shieldBlock: 1,
+  shieldBlock: 2,
   vanguardAbility: 'endure' as 'pierce' | 'intercept' | 'endure' | 'resolute',
   endureHeal: 3,
-  endureCapped: true, // Endure cannot heal above max HP
+  endureCapped: false, // Endure cannot heal above max HP
   endureTrigger: 'survive' as 'kill' | 'survive', // heal after a knockout, or after any clash it survives
   shieldType: 'colossus' as CardType,    // Armor: this type takes shieldBlock less damage
   retaliateType: 'guardian' as CardType, // Retaliate: this type always hits back
@@ -123,8 +123,9 @@ export const retaliates = (type: CardType) => RULES.typeAbilities && type === RU
 
 /**
  * Named rulesets to compare in playtesting.
- * Rule 1 (default): Endure capped at max HP, Colossus Armor 1.
- * Rule 2: Endure can heal above max HP, Colossus Armor 2.
+ * Rule 2 (default): Endure can go above max HP, Colossus Armor 2, max 2 Light/Dark,
+ *   hidden hands, 14 rounds, 14 seconds per pick.
+ * Rule 1 (kept for reference): Endure capped, Armor 1, no Light/Dark limit, open hands, 12 rounds, 10 seconds.
  */
 export const RULESETS = {
   rule1: { endureCapped: true, shieldBlock: 1, maxLightDark: 99, hiddenHands: false, maxRounds: 12, pickSeconds: 10 },
