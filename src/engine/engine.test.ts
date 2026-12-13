@@ -164,3 +164,57 @@ describe('support', () => {
     expect(t1.atkBonus).toBe(2);
   });
 });
+
+import { abStrikeOrder } from './rules';
+import { attackActions, blockActions } from './match';
+import { chooseAttack, chooseBlock } from './ai';
+import type { Action, CardDef } from './types';
+
+describe('Attack & Block mode', () => {
+  const card = (element: CardDef['element'], type: CardDef['type'], atk: number, hp: number, lineage: string): CardDef =>
+    ({ id: lineage, lineage, name: lineage, cls: 'human', element, type, atk, hp });
+
+  it('strike order: edge first, attacking Berserker first, else attacker', () => {
+    expect(abStrikeOrder(0, 'fire', 'water', 'vanguard', 'guardian')).toEqual({ first: 1, reason: 'edge' });
+    expect(abStrikeOrder(0, 'fire', 'water', 'berserker', 'guardian')).toEqual({ first: 0, reason: 'firstBlood' });
+    expect(abStrikeOrder(1, 'fire', 'earth', 'colossus', 'berserker')).toEqual({ first: 1, reason: 'initiative' });
+  });
+
+  it('swaps roles, tires the attacker, and only lets the defender Guard', () => {
+    const deck = (p: string) => Array.from({ length: 10 }, (_, i) => card('earth', 'colossus', 4, 10, `${p}${i}`));
+    let s = createMatch([deck('a'), deck('b')], 3, 'attackBlock');
+    const a = s.attacker, d = a === 0 ? 1 : 0;
+    expect(attackActions(s).every((x) => x.kind === 'play')).toBe(true);
+    expect(blockActions(s).some((x) => x.kind === 'guard')).toBe(true);
+    const atk = attackActions(s)[0];
+    const blk = blockActions(s)[0];
+    s = resolveRound(s, (a === 0 ? [atk, blk] : [blk, atk]) as [Action, Action]);
+    expect(s.attacker).toBe(d);
+    expect(s.tired).toEqual([atk.uid]);
+    // The tired card can't block this turn.
+    expect(blockActions(s).some((x) => x.uid === atk.uid)).toBe(false);
+  });
+
+  it('a knocked-out Guardian Retaliates for half damage', () => {
+    // Attacker: Water Vanguard 9 ATK. Blocker: Fire Guardian 6/8 (Water beats Fire: 13 damage, KO first).
+    const s0 = createMatch([[card('water', 'vanguard', 9, 5, 'w')], [card('fire', 'guardian', 6, 8, 'f')]], 1, 'attackBlock');
+    const s = { ...s0, attacker: 0 as const };
+    const next = resolveRound(s, [{ kind: 'play', uid: 'p0-0' }, { kind: 'play', uid: 'p1-0' }]);
+    const ev = next.log[0];
+    expect(ev.knockedOut[1]).toBe(true);
+    expect(ev.damage[1]).toBe(Math.floor(Math.floor(6 * 0.5) * RULES.abRetaliateDamage)); // 3 x 0.5 = 1
+  });
+
+  it('AI plays full matches to the end', () => {
+    for (let i = 0; i < 50; i++) {
+      let s = createMatch([randomDeck(i), randomDeck(i + 100)], i, 'attackBlock');
+      const rng = createRng(i);
+      while (s.winner === null) {
+        const atk = chooseAttack(s, 'smart', rng);
+        const blk = chooseBlock(s, atk, 'smart', rng);
+        s = resolveRound(s, (s.attacker === 0 ? [atk, blk] : [blk, atk]) as [Action, Action]);
+      }
+      expect(s.round).toBeLessThanOrEqual(RULES.abMaxTurns);
+    }
+  });
+});

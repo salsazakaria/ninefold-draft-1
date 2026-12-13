@@ -20,12 +20,12 @@ const END_MS = 1800;    // pause on the last step before the next round
 
 /* ---------- small pieces ---------- */
 
-function Bubble({ text }: { text: string }) {
+export function Bubble({ text }: { text: string }) {
   return <span className="emote-pop rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-black">{text}</span>;
 }
 
 /** One board row: left column, cards, right column. */
-function Row({ children, left, right, className = '', inner = 'py-1' }: {
+export function Row({ children, left, right, className = '', inner = 'py-1' }: {
   children: ReactNode; left?: ReactNode; right: ReactNode; className?: string; inner?: string;
 }) {
   return (
@@ -37,10 +37,10 @@ function Row({ children, left, right, className = '', inner = 'py-1' }: {
   );
 }
 
-const Label = ({ children }: { children: ReactNode }) =>
+export const Label = ({ children }: { children: ReactNode }) =>
   <span className="text-[8px] font-semibold uppercase tracking-wider text-zinc-500">{children}</span>;
 
-function DeckPile({ count }: { count: number }) {
+export function DeckPile({ count }: { count: number }) {
   return (
     <div className="flex flex-col items-center gap-0.5">
       <div className="relative h-[42px] w-[30px]">
@@ -55,7 +55,7 @@ function DeckPile({ count }: { count: number }) {
   );
 }
 
-function Won({ count, mine }: { count: number; mine?: boolean }) {
+export function Won({ count, mine }: { count: number; mine?: boolean }) {
   return (
     <div className="flex flex-col items-center">
       <span className={`text-xl font-black leading-none ${mine ? 'text-amber-300' : 'text-red-300'}`}>
@@ -76,7 +76,7 @@ function RoundBox({ round }: { round: number }) {
   );
 }
 
-function Empty({ text, h }: { text: string; h: string }) {
+export function Empty({ text, h }: { text: string; h: string }) {
   return (
     <div className={`flex w-full items-center justify-center rounded-lg border border-dashed border-white/10 px-2 text-[10px] text-zinc-600 ${h}`}>
       {text}
@@ -99,7 +99,7 @@ function Countdown({ time, active }: { time: number; active: boolean }) {
 }
 
 /** Element chart: a small button that opens the full "who beats who" chart. */
-function ElementChartButton({ onOpen }: { onOpen: () => void }) {
+export function ElementChartButton({ onOpen }: { onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen}
       className="flex h-[62px] w-[38px] flex-col items-center justify-center gap-1 rounded-lg border border-white/15 active:bg-white/10">
@@ -111,7 +111,7 @@ function ElementChartButton({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-function ElementChartSheet({ onClose, highlight }: { onClose: () => void; highlight?: Element }) {
+export function ElementChartSheet({ onClose, highlight }: { onClose: () => void; highlight?: Element }) {
   return (
     <div className="absolute inset-0 z-30 flex items-end bg-black/60" onClick={onClose}>
       <div className="w-full rounded-t-2xl border-t border-white/10 bg-zinc-900 p-4" onClick={(e) => e.stopPropagation()}>
@@ -136,7 +136,7 @@ function ElementChartSheet({ onClose, highlight }: { onClose: () => void; highli
 }
 
 /** A card slot in the battle row. During a clash it follows the current step. */
-function BattleSlot({ label, card, step, me, clash, stepKey, placeholder }: {
+export function BattleSlot({ label, card, step, me, clash, stepKey, placeholder }: {
   label: string;
   card?: { def: CardDef; hp: number; atk: number } | null;
   step?: ClashStep; me: 0 | 1; clash: ClashView | null; stepKey: number;

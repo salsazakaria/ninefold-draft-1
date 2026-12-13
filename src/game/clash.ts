@@ -1,5 +1,5 @@
 import {
-  BEATS, RULES, attackValue, damageFor, firstStrike, retaliates,
+  BEATS, RULES, abStrikeOrder, attackValue, damageFor, firstStrike, retaliates,
   type Action, type CardDef, type CardInstance, type MatchState, type PlayerIndex,
 } from '../engine';
 import { ELEMENT_STYLE, TYPE_INFO } from './theme';
@@ -20,6 +20,9 @@ export interface ClashSide {
 
 export interface ClashView {
   round: number;
+  mode: MatchState['mode'];
+  attacker?: PlayerIndex;
+  strikeReason?: string;
   firstStriker: PlayerIndex | null;
   uids: [string, string];
   sides: [ClashSide, ClashSide];
@@ -83,7 +86,7 @@ export function buildClash(prev: MatchState, next: MatchState, actions: [Action,
   sides.forEach((s, i) => {
     if (s.endure) lines.push(`${whose[i]} Vanguard Endured: +${RULES.endureHeal} HP.`);
   });
-  return { round: ev.round, firstStriker: ev.firstStriker, uids: [actions[0].uid, actions[1].uid], sides, lines };
+  return { round: ev.round, mode: prev.mode, attacker: ev.attacker, strikeReason: ev.strikeReason, firstStriker: ev.firstStriker, uids: [actions[0].uid, actions[1].uid], sides, lines };
 }
 
 /** Quick preview: my card attacking into one of their known cards. */
@@ -127,12 +130,20 @@ export function buildSteps(view: ClashView): ClashStep[] {
   const steps: ClashStep[] = [];
   const push = (s: Omit<ClashStep, 'hp' | 'ko'>) => steps.push({ ...s, hp: [...hp] as [number, number], ko: [...ko] as [boolean, boolean] });
 
+  // 0. Attack & Block: who attacks, who blocks
+  if (view.mode === 'attackBlock' && view.attacker !== undefined) {
+    const at = view.attacker, df = (at === 0 ? 1 : 0) as PlayerIndex;
+    const verb = S[df].action === 'guard' ? 'Guards with' : 'blocks with';
+    push({ text: `${owner[at]} ${elName(S[at].card)} ${TYPE_INFO[S[at].card.type].label} attacks. ${owner[df] === 'Your' ? 'You' : 'They'} ${verb} ${elName(S[df].card)} ${TYPE_INFO[S[df].card.type].label}.`, tone: 'info' });
+  }
+
   // 1. Matchup
   const aBeats = BEATS[a.card.element].includes(b.card.element);
   const bBeats = BEATS[b.card.element].includes(a.card.element);
   if (aBeats || bBeats) {
     const w = aBeats ? a : b, l = aBeats ? b : a;
-    push({ text: `${elName(w.card)} beats ${elName(l.card)} → ×${RULES.strong} damage${w.action === 'play' && l.action === 'play' ? ' and strikes first' : ''}. ${elName(l.card)} hits back at ×${RULES.resisted}.`, tone: 'edge' });
+    const firstToo = w.action === 'play' && l.action === 'play' && !(view.strikeReason === 'firstBlood' && view.mode === 'attackBlock');
+    push({ text: `${elName(w.card)} beats ${elName(l.card)} → ×${RULES.strong} damage${firstToo ? ' and strikes first' : ''}. ${elName(l.card)} hits at ×${RULES.resisted}.`, tone: 'edge' });
   } else {
     push({ text: `${elName(a.card)} vs ${elName(b.card)}: no element edge, both ×1.`, tone: 'info' });
   }
@@ -178,10 +189,14 @@ export function buildSteps(view: ClashView): ClashStep[] {
   const attacking = S.map((s) => s.action === 'play');
   if (attacking[0] && attacking[1] && firstStriker !== null) {
     const f = firstStriker, o = (f === 0 ? 1 : 0) as PlayerIndex;
-    const why = BEATS[S[f].card.element].includes(S[o].card.element) ? 'Element edge' : 'First Blood';
+    const why = view.strikeReason === 'initiative' ? 'Attacker strikes first'
+      : view.strikeReason === 'firstBlood' ? 'First Blood'
+      : BEATS[S[f].card.element].includes(S[o].card.element) ? 'Element edge' : 'First Blood';
     strike(f, `${why}: `);
     if (!ko[o] || retaliates(S[o].card.type)) {
-      const back = ko[o] ? 'Retaliate! Knocked out, but hits back anyway: ' : 'Survived, hits back: ';
+      const back = ko[o]
+        ? (view.mode === 'attackBlock' ? `Retaliate! Knocked out, but hits back at ½: ` : 'Retaliate! Knocked out, but hits back anyway: ')
+        : 'Survived, hits back: ';
       strike(o, back);
     } else {
       push({ text: `${owner[o]} card is knocked out before it can hit back.`, tone: 'ko' });
@@ -214,4 +229,16 @@ export function buildSteps(view: ClashView): ClashStep[] {
     : b.ko ? 'You win the clash!' : a.ko ? 'You lose this card.' : 'Both cards survive and stay face up.';
   push({ text: result, tone: a.ko || b.ko ? 'ko' : 'info' });
   return steps;
+}
+
+/** Attack & Block preview: `atk` attacking (owned by attackerP) into blocker `def`. */
+export function abPreview(state: MatchState, attackerP: PlayerIndex, atk: CardInstance, def: CardInstance) {
+  const d = (attackerP === 0 ? 1 : 0) as PlayerIndex;
+  const toDef = damageFor(state.players[attackerP], atk, def).damage;
+  const toAtk = damageFor(state.players[d], def, atk).damage;
+  const o = abStrikeOrder(attackerP, atk.def.element, def.def.element, atk.def.type, def.def.type);
+  let a2d = toDef, d2a = toAtk;
+  if (o.first === attackerP && a2d >= def.hp) d2a = retaliates(def.def.type) ? Math.floor(d2a * RULES.abRetaliateDamage) : 0;
+  if (o.first === d && d2a >= atk.hp) a2d = retaliates(atk.def.type) ? Math.floor(a2d * RULES.abRetaliateDamage) : 0;
+  return { toDef: a2d, toAtk: d2a, defDies: a2d >= def.hp, atkDies: d2a >= atk.hp, first: o.first };
 }

@@ -90,3 +90,93 @@ export function chooseAction(state: MatchState, me: PlayerIndex, level: AiLevel,
   if (scored.length > 1 && rng() < 0.2) return scored[1].a;
   return scored[0].a;
 }
+
+/* ---------- Attack & Block AI ---------- */
+
+import { abStrikeOrder } from './rules';
+import { attackActions, blockActions, blockers } from './match';
+
+/**
+ * Outcome of `atk` (attacking, owned by attacker) into `def` (blocking).
+ * Returns the defender's view: positive = good for the defender.
+ */
+function blockValue(state: MatchState, atkCard: CardInstance, def: CardInstance, guard: boolean): number {
+  const a = state.attacker, d = (a === 0 ? 1 : 0) as PlayerIndex;
+  const atk = { ...atkCard, atkBonus: atkCard.atkBonus + RULES.abChargeBonus };
+  const toDef = damageFor(state.players[a], atk, def).damage;
+  const toAtk = guard ? 0 : damageFor(state.players[d], def, atk).damage;
+  if (guard) {
+    const healed = Math.min(def.def.hp, def.hp + RULES.guardHeal);
+    const taken = Math.floor(toDef * RULES.guardDamageTaken);
+    return taken >= healed ? -10 : (healed - def.hp) * 0.8 - (taken / healed) * 6;
+  }
+  let dealt = toAtk, taken = toDef;
+  const o = abStrikeOrder(a, atk.def.element, def.def.element, atk.def.type, def.def.type);
+  if (o.first === a && taken >= def.hp) dealt = retaliates(def.def.type) ? Math.floor(dealt * RULES.abRetaliateDamage) : 0;
+  if (o.first === d && dealt >= atk.hp) taken = retaliates(atk.def.type) ? Math.floor(taken * RULES.abRetaliateDamage) : 0;
+  const gain = dealt >= atk.hp ? 10 : (dealt / atk.hp) * 6;
+  const loss = taken >= def.hp ? 10 : (taken / def.hp) * 6;
+  return gain - loss;
+}
+
+const withBuff = (state: MatchState, me: PlayerIndex, a: Action): Action => {
+  const hand = state.players[me].hand;
+  const card = hand.find((c) => c.uid === a.uid)!;
+  if (card.def.type !== 'support' || card.buffUsed) return a;
+  const eligible = hand.filter((h) => h.revealed && h.uid !== card.uid);
+  if (!eligible.length) return a;
+  const t = eligible.reduce((b, h) => (h.def.atk + h.atkBonus > b.def.atk + b.atkBonus ? h : b));
+  return { ...a, buffTarget: t.uid };
+};
+
+/** Defender: sees the attacking card and picks the best block (or Guard). */
+export function chooseBlock(state: MatchState, attack: Action, level: AiLevel, rng: Rng): Action {
+  const options = blockActions(state);
+  const d = (state.attacker === 0 ? 1 : 0) as PlayerIndex;
+  if (level === 'random') return pick(options, rng);
+  const atk = state.players[state.attacker].hand.find((c) => c.uid === attack.uid)!;
+  const scored = options.map((o) => {
+    const mine = state.players[d].hand.find((c) => c.uid === o.uid)!;
+    let score = blockValue(state, atk, mine, o.kind === 'guard');
+    if (mine.def.type === 'support' && !mine.buffUsed) score += state.players[d].hand.some((h) => h.revealed && h.uid !== mine.uid) ? 1.5 : -1;
+    return { a: o, score };
+  }).sort((x, y) => y.score - x.score);
+  const choice = scored.length > 1 && rng() < 0.1 ? scored[1].a : scored[0].a;
+  return withBuff(state, d, choice);
+}
+
+/** Attacker: guesses how the defender will block (known cards + guesses for hidden ones). */
+export function chooseAttack(state: MatchState, level: AiLevel, rng: Rng): Action {
+  const options = attackActions(state);
+  const a = state.attacker, d = (a === 0 ? 1 : 0) as PlayerIndex;
+  if (level === 'random') return pick(options, rng);
+  const ready = blockers(state, d);
+  const known = ready.filter((c) => c.revealed);
+  const hiddenCount = ready.length - known.length;
+  const view = visibleHand(state, a);
+  const pool: CardDef[] = ORIGINS.filter((c) => !view.seenLineages.has(c.lineage));
+  const SAMPLES = hiddenCount ? 6 : 1;
+  const guardLeft = state.players[d].guardsUsed < RULES.guardsPerMatch;
+  const scored = options.map((o) => {
+    const atk = state.players[a].hand.find((c) => c.uid === o.uid)!;
+    let total = 0;
+    for (let s = 0; s < SAMPLES; s++) {
+      const guesses: CardInstance[] = [];
+      for (let k = 0; k < hiddenCount && pool.length; k++) {
+        const g = pool[Math.floor(rng() * pool.length)];
+        guesses.push({ uid: `g${k}`, def: g, hp: g.hp, revealed: false, atkBonus: 0, buffUsed: false });
+      }
+      let best = -Infinity;
+      for (const b of [...known, ...guesses]) {
+        best = Math.max(best, blockValue(state, atk, b, false));
+        if (guardLeft) best = Math.max(best, blockValue(state, atk, b, true));
+      }
+      total += best === -Infinity ? 0 : -best;
+    }
+    let score = total / SAMPLES;
+    if (atk.def.type === 'support' && !atk.buffUsed) score += state.players[a].hand.some((h) => h.revealed && h.uid !== atk.uid) ? 1.5 : -1;
+    return { a: o, score };
+  }).sort((x, y) => y.score - x.score);
+  const choice = scored.length > 1 && rng() < 0.15 ? scored[1].a : scored[0].a;
+  return withBuff(state, a, choice);
+}

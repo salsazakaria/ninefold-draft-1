@@ -25,7 +25,9 @@ export const TYPE_INFO: Record<CardType, { letter: string; label: string; abilit
 };
 
 /** Ability text, using the live rule numbers. */
-export function abilityText(type: CardType): string {
+export function abilityText(type: CardType, mode: 'classic' | 'attackBlock' = 'classic'): string {
+  if (mode === 'attackBlock' && type === 'berserker') return 'When attacking, strikes first, even against an element edge.';
+  if (mode === 'attackBlock' && type === 'guardian') return `Always hits back, even when struck first. If knocked out, it still hits back for ${RULES.abRetaliateDamage === 0.5 ? 'half' : `×${RULES.abRetaliateDamage}`} damage.`;
   switch (type) {
     case 'berserker': return 'Strikes first when neither card has the element edge.';
     case 'vanguard': return `Heals +${RULES.endureHeal} whenever it survives a clash${RULES.endureCapped ? ' (up to max HP)' : ', even above max HP'}.`;
@@ -36,6 +38,8 @@ export function abilityText(type: CardType): string {
 }
 
 export const cardTitle = (d: CardDef) => `${CLASS_LABEL[d.cls]} ${TYPE_INFO[d.type].label}`;
+
+export const weakToText = (e: Element) => (Object.keys(BEATS) as Element[]).filter((x) => BEATS[x].includes(e)).map((x) => ELEMENT_STYLE[x].label).join(' & ');
 
 export const beatsText = (e: Element) => BEATS[e].map((x) => ELEMENT_STYLE[x].label).join(' & ');
 

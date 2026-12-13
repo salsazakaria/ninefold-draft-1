@@ -57,11 +57,22 @@ export interface RoundEvent {
   healed: [number, number];
   knockedOut: [boolean, boolean];
   firstStriker: PlayerIndex | null; // null = both hit at the same time
+  /** Why firstStriker went first. */
+  strikeReason?: 'edge' | 'firstBlood' | 'initiative' | 'simultaneous';
+  /** Attack & Block mode: who attacked this turn. */
+  attacker?: PlayerIndex;
 }
 
 export type Winner = PlayerIndex | 'draw' | null;
 
+export type GameMode = 'classic' | 'attackBlock';
+
 export interface MatchState {
+  mode: GameMode;
+  /** Attack & Block: whose turn it is to attack. */
+  attacker: PlayerIndex;
+  /** Attack & Block: cards that attacked last turn and can't block this turn. */
+  tired: string[];
   players: [PlayerState, PlayerState];
   round: number;       // rounds completed
   winner: Winner;

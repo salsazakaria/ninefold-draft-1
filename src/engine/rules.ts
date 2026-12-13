@@ -14,6 +14,16 @@ export const RULES = {
   winMode: 'firstTo' as 'firstTo' | 'mostKnockouts',
   maxRounds: 14 as number,
   pickSeconds: 14 as number, // time limit to choose a card each round (used by the UI)
+  // --- Attack & Block mode ---
+  abMaxTurns: 20 as number,        // turn limit (each turn = one attack)
+  abInitiative: true,              // with no element edge, the attacker strikes first
+  abChargeBonus: 0 as number,      // (tested) extra ATK for the attacking card
+  abBerserkerBlocks: false,        // (tested) a blocking Berserker strikes first in a neutral clash
+  abBerserkerCharge: true,         // First Blood: an attacking Berserker strikes first, even against an element edge
+  abRetaliateDamage: 0.5 as number, // Retaliate: a knocked-out Guardian hits back for half damage
+  abTired: 'attacker' as 'none' | 'attacker' | 'both', // cards that can't block on the next turn
+  abTimeBankSeconds: 180 as number, // each player's clock for the whole match (used by the UI)
+  abOutOfTimeSeconds: 5 as number,  // once the bank is empty, seconds per move (used by the UI)
   guardHeal: 2,           // Guard: heal this much first...
   guardDamageTaken: 0.5,  // ...then take only this share of the hit (rounded down)
   guardsPerMatch: 1,
@@ -31,7 +41,8 @@ export const RULES = {
   endureCapped: false, // Endure cannot heal above max HP
   endureTrigger: 'survive' as 'kill' | 'survive', // heal after a knockout, or after any clash it survives
   shieldType: 'colossus' as CardType,    // Armor: this type takes shieldBlock less damage
-  retaliateType: 'guardian' as CardType, // Retaliate: this type always hits back
+  retaliateType: 'guardian' as CardType,
+  retaliateDamage: 1 as number, // share of damage a knocked-out Guardian still hits back with // Retaliate: this type always hits back
   firstBloodAlways: false, // Berserker strikes first even against elements that beat it
   vanguardStandsFirm: false, // First Blood does not work against Vanguards              // all damage is multiplied by this
   // Damage blocked per hit, by the defending card's type.
@@ -137,4 +148,27 @@ export type RulesetName = keyof typeof RULESETS;
 
 export function applyRuleset(name: RulesetName) {
   Object.assign(RULES, RULESETS[name]);
+}
+
+/**
+ * Attack & Block strike order. The element edge strikes first; otherwise a
+ * blocking Berserker (First Blood), otherwise the attacker (initiative).
+ */
+export function abStrikeOrder(
+  attacker: 0 | 1, atkEl: Element, defEl: Element, atkType: CardType, defType: CardType,
+): { first: 0 | 1 | null; reason: 'edge' | 'firstBlood' | 'initiative' | 'simultaneous' } {
+  const defender = (attacker === 0 ? 1 : 0) as 0 | 1;
+  // First Blood (Attack & Block): an attacking Berserker strikes first even against an element edge.
+  if (RULES.typeAbilities && RULES.abBerserkerCharge && atkType === 'berserker') return { first: attacker, reason: 'firstBlood' };
+  if (RULES.advantageStrikesFirst) {
+    const a = BEATS[atkEl].includes(defEl), d = BEATS[defEl].includes(atkEl);
+    if (a && !d) return { first: attacker, reason: 'edge' };
+    if (d && !a) return { first: defender, reason: 'edge' };
+  }
+  if (RULES.typeAbilities && RULES.abBerserkerBlocks && defType === 'berserker' && atkType !== 'berserker') {
+    return { first: defender, reason: 'firstBlood' };
+  }
+  if (RULES.abInitiative) return { first: attacker, reason: 'initiative' };
+  if (RULES.typeAbilities && atkType === 'berserker' && defType !== 'berserker') return { first: attacker, reason: 'firstBlood' };
+  return { first: null, reason: 'simultaneous' };
 }

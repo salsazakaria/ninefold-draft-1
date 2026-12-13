@@ -11,7 +11,8 @@ npm install
 npm run dev        # play in the browser at localhost
 npm run build:single  # one self-contained HTML file in dist-single/ (easy to share)
 npm test           # run the engine tests
-npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
+npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats (Classic mode)
+npx tsx scripts/simulate-ab.ts 10000   # balance stats for Attack & Block mode
 ```
 
 ## Where things live
@@ -44,3 +45,13 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 - Guard (once per match, any card): heal +2, take half damage, no attack.
 - Class synergy (+1 ATK), Last stand (+1 ATK after losing 4).
 - Win by knocking out 5 cards. If both reach 5 in the same round, more HP left wins. After 12 rounds: more knockouts, then more HP.
+
+## Attack & Block mode (new, default in the prototype)
+
+- Players take turns. The attacker picks a card face up; the defender sees it and picks a blocker (or Guards, once per match).
+- Strike order: an attacking Berserker always strikes first (First Blood). Otherwise the element edge strikes first. With no edge, the attacker strikes first.
+- The card you attacked with is tired: it can't block on your opponent's next turn.
+- Guardian Retaliate: a knocked-out Guardian still hits back, at half damage.
+- 3-minute clock per player for the whole match (runs only on your moves); after that, 5 seconds per move.
+- Win at 5 knockouts; 20-turn limit (then most knockouts, then HP).
+- Balance (10,000 AI matches): types 48.6–51.0%, elements 49.4–51.9%, classes 49.0–51.3%, first attacker wins 48.3%, attacker and blocker each knocked out about 35% of the time, about 11 turns per match. Outlier: Light/Dark Vanguards (up to 64%).

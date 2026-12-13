@@ -1,7 +1,8 @@
 import type {
   Action, CardDef, CardInstance, MatchState, PlayerIndex, PlayerState, RoundEvent,
 } from './types';
-import { RULES, elementMultiplier, firstStrike, retaliates } from './rules';
+import { RULES, abStrikeOrder, elementMultiplier, firstStrike, retaliates, BEATS } from './rules';
+import type { GameMode } from './types';
 import { createRng, shuffle } from './random';
 
 const other = (p: PlayerIndex): PlayerIndex => (p === 0 ? 1 : 0);
@@ -13,7 +14,7 @@ function drawUpTo(player: PlayerState) {
 }
 
 /** Starts a match: shuffle both decks with the seed and draw 5 each. */
-export function createMatch(decks: [CardDef[], CardDef[]], seed: number): MatchState {
+export function createMatch(decks: [CardDef[], CardDef[]], seed: number, mode: GameMode = 'classic'): MatchState {
   const rng = createRng(seed);
   const players = decks.map((deck, p) => {
     const cards: CardInstance[] = deck.map((def, i) => ({
@@ -25,7 +26,31 @@ export function createMatch(decks: [CardDef[], CardDef[]], seed: number): MatchS
     drawUpTo(player);
     return player;
   }) as [PlayerState, PlayerState];
-  return { players, round: 0, winner: null, log: [], seed };
+  // Attack & Block: a coin flip (from the seed) decides who attacks first.
+  const attacker: PlayerIndex = rng() < 0.5 ? 0 : 1;
+  return { mode, attacker, tired: [], players, round: 0, winner: null, log: [], seed };
+}
+
+/** Attack & Block: cards the defender may block with (not tired, unless nothing else is left). */
+export function blockers(state: MatchState, p: PlayerIndex): CardInstance[] {
+  const hand = state.players[p].hand;
+  const ready = hand.filter((c) => !state.tired.includes(c.uid));
+  return ready.length ? ready : hand;
+}
+
+/** Attack & Block: what the attacker may do (attack with any card in hand). */
+export function attackActions(state: MatchState): Action[] {
+  return state.players[state.attacker].hand.map((c) => ({ kind: 'play', uid: c.uid }));
+}
+
+/** Attack & Block: what the defender may do (block with a ready card, or Guard with it). */
+export function blockActions(state: MatchState): Action[] {
+  const p = (state.attacker === 0 ? 1 : 0) as PlayerIndex;
+  const cards = blockers(state, p);
+  const plays: Action[] = cards.map((c) => ({ kind: 'play', uid: c.uid }));
+  const guards: Action[] = state.players[p].guardsUsed >= RULES.guardsPerMatch
+    ? [] : cards.map((c) => ({ kind: 'guard', uid: c.uid }));
+  return [...plays, ...guards];
 }
 
 /** Every action a player may take this round. */
@@ -95,9 +120,11 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
   cards.forEach((c) => { c.revealed = true; });
 
   // Damage is worked out from the start-of-round hands (synergy, last stand).
+  const charging = state.mode === 'attackBlock' ? state.attacker : null;
   const results = ([0, 1] as PlayerIndex[]).map((i) => {
     if (actions[i].kind === 'guard') return { damage: 0, mult: 1 };
-    return damageFor(state.players[i], cards[i], cards[other(i)]);
+    const c = i === charging ? { ...cards[i], atkBonus: cards[i].atkBonus + RULES.abChargeBonus } : cards[i];
+    return damageFor(state.players[i], c, cards[other(i)]);
   });
 
   // Guard: heal first, then take only part of the incoming hit.
@@ -119,20 +146,37 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
   // Strike order: the card with the element edge hits first; if it knocks
   // the other card out, that card never hits back.
   let firstStriker: PlayerIndex | null = null;
+  let strikeReason: RoundEvent['strikeReason'] = 'simultaneous';
   const bothAttack = actions[0].kind === 'play' && actions[1].kind === 'play';
-  if (bothAttack) {
+  const ab = state.mode === 'attackBlock';
+  if (bothAttack && ab) {
+    const a = state.attacker, d = other(a);
+    const o = abStrikeOrder(a, cards[a].def.element, cards[d].def.element, cards[a].def.type, cards[d].def.type);
+    firstStriker = o.first;
+    strikeReason = o.reason;
+  } else if (bothAttack) {
     firstStriker = firstStrike(
       cards[0].def.element, cards[1].def.element,
       attackValue(state.players[0], cards[0]), attackValue(state.players[1], cards[1]),
       cards[0].def.type, cards[1].def.type,
     );
+    if (firstStriker !== null) {
+      strikeReason = BEATS[cards[firstStriker].def.element].includes(cards[other(firstStriker)].def.element) ? 'edge' : 'firstBlood';
+    }
   }
   if (firstStriker !== null) {
     const second = other(firstStriker);
     cards[second].hp -= results[firstStriker].damage;
     if (cards[second].hp <= 0 && !retaliates(cards[second].def.type)) {
       results[second] = { ...results[second], damage: 0 };
-    } else cards[firstStriker].hp -= results[second].damage;
+    } else {
+      // Retaliate from a knocked-out Guardian can be weakened (RULES.retaliateDamage).
+      const share = ab ? RULES.abRetaliateDamage : RULES.retaliateDamage;
+      if (cards[second].hp <= 0 && share !== 1) {
+        results[second] = { ...results[second], damage: Math.floor(results[second].damage * share) };
+      }
+      cards[firstStriker].hp -= results[second].damage;
+    }
   } else {
     cards[1].hp -= results[0].damage;
     cards[0].hp -= results[1].damage;
@@ -173,8 +217,19 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
     healed,
     knockedOut,
     firstStriker,
+    strikeReason,
+    ...(ab ? { attacker: state.attacker } : {}),
   };
   state.log.push(event);
+
+  // Attack & Block: the attacking card (and the blocker, if set) can't block next turn; roles swap.
+  if (ab) {
+    const a = state.attacker;
+    state.tired = [];
+    if (RULES.abTired !== 'none' && !knockedOut[a]) state.tired.push(cards[a].uid);
+    if (RULES.abTired === 'both' && !knockedOut[other(a)]) state.tired.push(cards[other(a)].uid);
+    state.attacker = other(a);
+  }
 
   // Win checks
   const byHp = (): MatchState['winner'] => {
@@ -192,7 +247,7 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
     if (lost0 && lost1) state.winner = RULES.tiebreakByHp ? byHp() : 'draw';
     else if (lost1) state.winner = 0;
     else if (lost0) state.winner = 1;
-    else if (state.round >= RULES.maxRounds) {
+    else if (state.round >= (ab ? RULES.abMaxTurns : RULES.maxRounds)) {
       state.winner = p0.lost !== p1.lost ? (p0.lost < p1.lost ? 0 : 1) : byHp();
     }
   }
