@@ -17,8 +17,8 @@ interface Props {
 }
 
 const DIMS: Record<Size, string> = {
-  mini: 'w-[54px] h-[76px] rounded-lg',
-  hand: 'w-[57px] h-[82px] rounded-lg',
+  mini: 'w-[50px] h-[72px] rounded-lg',
+  hand: 'w-[53px] h-[76px] rounded-lg',
   battle: 'w-[92px] h-[128px] rounded-xl',
   clash: 'w-[128px] h-[180px] rounded-2xl',
 };
@@ -59,10 +59,10 @@ export function Card({ def, hp = def.hp, atk = def.atk, atkBonus = 0, size = 'ha
 
       <div className={`absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/60 ${size === 'clash' ? 'px-2 py-1.5' : size === 'battle' ? 'px-1.5 py-1' : 'px-1 py-0.5'}`}>
         <span className={`font-extrabold ${num} ${boosted ? 'text-amber-300' : 'text-white'}`}>
-          {atk}<span className={`${unit} ml-0.5 font-bold opacity-70`}>ATK</span>
+          {big ? <>{atk}<span className={`${unit} ml-0.5 font-bold opacity-70`}>ATK</span></> : <><span className="mr-px text-[8px] opacity-70">⚔</span>{atk}</>}
         </span>
         <span className={`font-extrabold ${num} ${hurt ? 'text-red-300' : over ? 'text-emerald-300' : 'text-white'}`}>
-          {hp}<span className={`${unit} ml-0.5 font-bold opacity-70`}>HP</span>
+          {big ? <>{hp}<span className={`${unit} ml-0.5 font-bold opacity-70`}>HP</span></> : <><span className="mr-px text-[8px] text-red-400">♥</span>{hp}</>}
         </span>
       </div>
 

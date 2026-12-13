@@ -15,3 +15,12 @@ body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-se
 .dmg-pop { animation: pop 0.35s ease-out both; }
 .ko-stamp { animation: stamp 0.3s ease-in both; }
 .emote-pop { animation: pop 0.25s ease-out both; }
+
+@keyframes lunge-left { 0% { transform: none } 35% { transform: translateX(-34px) scale(1.06) } 100% { transform: none } }
+@keyframes lunge-right { 0% { transform: none } 35% { transform: translateX(34px) scale(1.06) } 100% { transform: none } }
+@keyframes shake { 0%, 100% { transform: none } 20% { transform: translateX(-5px) } 40% { transform: translateX(5px) } 60% { transform: translateX(-3px) } 80% { transform: translateX(3px) } }
+@keyframes step-in { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+.lunge-left { animation: lunge-left 0.45s ease-out both; z-index: 2; }
+.lunge-right { animation: lunge-right 0.45s ease-out both; z-index: 2; }
+.shake { animation: shake 0.4s ease-out 0.15s both; }
+.step-in { animation: step-in 0.25s ease-out both; }

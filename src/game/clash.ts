@@ -2,7 +2,7 @@ import {
   BEATS, RULES, attackValue, damageFor, firstStrike, retaliates,
   type Action, type CardDef, type CardInstance, type MatchState, type PlayerIndex,
 } from '../engine';
-import { ELEMENT_STYLE } from './theme';
+import { ELEMENT_STYLE, TYPE_INFO } from './theme';
 
 export interface ClashSide {
   card: CardDef;
@@ -20,6 +20,7 @@ export interface ClashSide {
 
 export interface ClashView {
   round: number;
+  firstStriker: PlayerIndex | null;
   uids: [string, string];
   sides: [ClashSide, ClashSide];
   lines: string[];
@@ -82,7 +83,7 @@ export function buildClash(prev: MatchState, next: MatchState, actions: [Action,
   sides.forEach((s, i) => {
     if (s.endure) lines.push(`${whose[i]} Vanguard Endured: +${RULES.endureHeal} HP.`);
   });
-  return { round: ev.round, uids: [actions[0].uid, actions[1].uid], sides, lines };
+  return { round: ev.round, firstStriker: ev.firstStriker, uids: [actions[0].uid, actions[1].uid], sides, lines };
 }
 
 /** Quick preview: my card attacking into one of their known cards. */
@@ -99,4 +100,118 @@ export function preview(state: MatchState, mine: CardInstance, theirs: CardInsta
   let dealt = hit.damage;
   if (first === 1 && back.damage >= mine.hp && !retaliates(mine.def.type)) dealt = 0;
   return { dealt, taken, mult: hit.mult, first, kills: dealt >= theirs.hp, dies: taken >= mine.hp };
+}
+
+/* ---------- Step-by-step clash math ---------- */
+
+export interface ClashStep {
+  text: string;           // the math line shown on screen
+  hp: [number, number];   // HP shown on [your card, their card] after this step
+  attacker?: PlayerIndex; // card that lunges
+  hit?: { target: PlayerIndex; amount: number; heal?: boolean };
+  hit2?: { target: PlayerIndex; amount: number };
+  ko?: [boolean, boolean];
+  tone?: 'edge' | 'info' | 'ko' | 'heal';
+}
+
+const elName = (d: CardDef) => `${ELEMENT_STYLE[d.element].glyph} ${ELEMENT_STYLE[d.element].label}`;
+
+/** Breaks a resolved round into steps: matchup, buff, guard, first hit, hit back, Endure. */
+export function buildSteps(view: ClashView): ClashStep[] {
+  const firstStriker = view.firstStriker;
+  const [a, b] = view.sides;
+  const S = view.sides;
+  const owner = ['Your', 'Their'];
+  const hp: [number, number] = [a.hpBefore, b.hpBefore];
+  const ko: [boolean, boolean] = [false, false];
+  const steps: ClashStep[] = [];
+  const push = (s: Omit<ClashStep, 'hp' | 'ko'>) => steps.push({ ...s, hp: [...hp] as [number, number], ko: [...ko] as [boolean, boolean] });
+
+  // 1. Matchup
+  const aBeats = BEATS[a.card.element].includes(b.card.element);
+  const bBeats = BEATS[b.card.element].includes(a.card.element);
+  if (aBeats || bBeats) {
+    const w = aBeats ? a : b, l = aBeats ? b : a;
+    push({ text: `${elName(w.card)} beats ${elName(l.card)} → ×${RULES.strong} damage${w.action === 'play' && l.action === 'play' ? ' and strikes first' : ''}. ${elName(l.card)} hits back at ×${RULES.resisted}.`, tone: 'edge' });
+  } else {
+    push({ text: `${elName(a.card)} vs ${elName(b.card)}: no element edge, both ×1.`, tone: 'info' });
+  }
+
+  // 2. Buff (happens before the clash)
+  S.forEach((s, i) => {
+    if (s.buff) push({ text: `${owner[i]} Support Buffs a face-up ${ELEMENT_STYLE[s.buff.target.element].label} ${TYPE_INFO[s.buff.target.type].label}: +${s.buff.amount} ATK for the rest of the match.`, tone: 'info' });
+  });
+
+  // 3. Guard heals first
+  S.forEach((s, i) => {
+    if (s.action !== 'guard') return;
+    hp[i] += s.healed;
+    push({ text: `${owner[i]} card Guards: heals +${s.healed} (HP ${hp[i] - s.healed} → ${hp[i]}), won't attack, and takes half damage.`, hit: { target: i as PlayerIndex, amount: s.healed, heal: true }, tone: 'heal' });
+  });
+
+  // Damage formula for one hit, written out.
+  const hitText = (i: PlayerIndex) => {
+    const s = S[i], o = S[i === 0 ? 1 : 0];
+    const raw = Math.floor(s.atk * s.mult * RULES.damageScale);
+    let block = RULES.armor[o.card.type];
+    if (RULES.typeAbilities && o.card.type === RULES.shieldType) block += RULES.shieldBlock;
+    let dmg = Math.max(0, raw - block);
+    let t = `${s.atk} ATK`;
+    if (s.mult !== 1) t += ` ×${s.mult} = ${raw}`;
+    if (block > 0) t += ` − ${block} Armor = ${dmg}`;
+    if (o.action === 'guard') { dmg = Math.floor(dmg * RULES.guardDamageTaken); t += ` → ½ Guard = ${dmg}`; }
+    return { t, dmg: s.dealt };
+  };
+  const strike = (i: PlayerIndex, prefix: string) => {
+    const o = (i === 0 ? 1 : 0) as PlayerIndex;
+    const { t, dmg } = hitText(i);
+    const before = hp[o];
+    hp[o] = Math.max(0, hp[o] - dmg);
+    if (hp[o] === 0) ko[o] = true;
+    push({
+      text: `${prefix}${owner[i]} ${TYPE_INFO[S[i].card.type].label} hits: ${t}. ${owner[o]} HP ${before} − ${dmg} = ${hp[o]}${hp[o] === 0 ? ' → KO!' : ''}`,
+      attacker: i, hit: { target: o, amount: dmg }, tone: hp[o] === 0 ? 'ko' : undefined,
+    });
+  };
+
+  // 4. Hits
+  const attacking = S.map((s) => s.action === 'play');
+  if (attacking[0] && attacking[1] && firstStriker !== null) {
+    const f = firstStriker, o = (f === 0 ? 1 : 0) as PlayerIndex;
+    const why = BEATS[S[f].card.element].includes(S[o].card.element) ? 'Element edge' : 'First Blood';
+    strike(f, `${why}: `);
+    if (!ko[o] || retaliates(S[o].card.type)) {
+      const back = ko[o] ? 'Retaliate! Knocked out, but hits back anyway: ' : 'Survived, hits back: ';
+      strike(o, back);
+    } else {
+      push({ text: `${owner[o]} card is knocked out before it can hit back.`, tone: 'ko' });
+    }
+  } else if (attacking[0] && attacking[1]) {
+    const t0 = hitText(0), t1 = hitText(1);
+    const b0 = hp[0], b1 = hp[1];
+    hp[1] = Math.max(0, hp[1] - t0.dmg); hp[0] = Math.max(0, hp[0] - t1.dmg);
+    ko[0] = hp[0] === 0; ko[1] = hp[1] === 0;
+    push({
+      text: `Both strike at once. You: ${t0.t} → their HP ${b1} − ${t0.dmg} = ${hp[1]}. They: ${t1.t} → your HP ${b0} − ${t1.dmg} = ${hp[0]}.`,
+      hit: { target: 1, amount: t0.dmg }, hit2: { target: 0, amount: t1.dmg }, tone: ko[0] || ko[1] ? 'ko' : undefined,
+    });
+  } else {
+    ([0, 1] as PlayerIndex[]).forEach((i) => { if (attacking[i]) strike(i, ''); });
+    if (!attacking[0] && !attacking[1]) push({ text: 'Both cards Guard. No damage.', tone: 'info' });
+  }
+
+  // 5. Endure
+  S.forEach((s, i) => {
+    if (!s.endure) return;
+    const before = hp[i];
+    hp[i] = s.hpAfter;
+    push({ text: `${owner[i]} Vanguard Endures: survived the clash, heals +${hp[i] - before} (HP ${before} → ${hp[i]}).`, hit: { target: i as PlayerIndex, amount: hp[i] - before, heal: true }, tone: 'heal' });
+  });
+
+  // Always end on the engine's real numbers.
+  hp[0] = a.hpAfter; hp[1] = b.hpAfter; ko[0] = a.ko; ko[1] = b.ko;
+  const result = a.ko && b.ko ? 'Both cards are knocked out.'
+    : b.ko ? 'You win the clash!' : a.ko ? 'You lose this card.' : 'Both cards survive and stay face up.';
+  push({ text: result, tone: a.ko || b.ko ? 'ko' : 'info' });
+  return steps;
 }
