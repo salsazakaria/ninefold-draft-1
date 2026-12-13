@@ -1,26 +1,80 @@
 @import "tailwindcss";
 
-html, body, #root { height: 100%; margin: 0; background: #050507; }
-body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: #040407;
+  color: #f8fafc;
+}
 
+body {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+/* Hide scrollbars on horizontal card rows while keeping swipe scrolling smooth */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* 2.5D Angled Battle Table (CSS 3D perspective ~42-45deg look) */
+.table-stage {
+  perspective: 900px;
+  perspective-origin: 50% 42%;
+}
+
+.table-plane {
+  transform: rotateX(18deg) scale(1.16) translateY(-2%);
+  transform-origin: 50% 48%;
+  filter: contrast(1.06) brightness(0.88);
+}
+
+/* Clash & Board Animations */
 @keyframes clash-in { from { opacity: 0 } to { opacity: 1 } }
-@keyframes slide-down { from { transform: translateY(-60px); opacity: 0 } to { transform: none; opacity: 1 } }
-@keyframes slide-up { from { transform: translateY(60px); opacity: 0 } to { transform: none; opacity: 1 } }
-@keyframes pop { 0% { transform: scale(0.4); opacity: 0 } 70% { transform: scale(1.15); opacity: 1 } 100% { transform: scale(1); opacity: 1 } }
-@keyframes stamp { 0% { transform: scale(2.2); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
-
-.clash-in { animation: clash-in 0.15s ease-out both; }
-.slide-down { animation: slide-down 0.35s cubic-bezier(.2,.9,.3,1.2) both; }
-.slide-up { animation: slide-up 0.35s cubic-bezier(.2,.9,.3,1.2) both; }
-.dmg-pop { animation: pop 0.35s ease-out both; }
-.ko-stamp { animation: stamp 0.3s ease-in both; }
-.emote-pop { animation: pop 0.25s ease-out both; }
-
-@keyframes lunge-left { 0% { transform: none } 35% { transform: translateX(-34px) scale(1.06) } 100% { transform: none } }
-@keyframes lunge-right { 0% { transform: none } 35% { transform: translateX(34px) scale(1.06) } 100% { transform: none } }
-@keyframes shake { 0%, 100% { transform: none } 20% { transform: translateX(-5px) } 40% { transform: translateX(5px) } 60% { transform: translateX(-3px) } 80% { transform: translateX(3px) } }
+@keyframes slide-down { from { transform: translateY(-44px) scale(0.92); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes slide-up { from { transform: translateY(44px) scale(0.92); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes pop { 0% { transform: scale(0.35); opacity: 0 } 65% { transform: scale(1.18); opacity: 1 } 100% { transform: scale(1); opacity: 1 } }
+@keyframes stamp { 0% { transform: scale(2.4) rotate(-6deg); opacity: 0 } 100% { transform: scale(1) rotate(0deg); opacity: 1 } }
+@keyframes lunge-left { 0% { transform: none } 34% { transform: translateX(-36px) scale(1.08) rotate(-3deg) } 100% { transform: none } }
+@keyframes lunge-right { 0% { transform: none } 34% { transform: translateX(36px) scale(1.08) rotate(3deg) } 100% { transform: none } }
+@keyframes shake {
+  0%, 100% { transform: none }
+  18% { transform: translateX(-7px) rotate(-1.5deg) }
+  38% { transform: translateX(7px) rotate(1.5deg) }
+  58% { transform: translateX(-4px) }
+  78% { transform: translateX(4px) }
+}
 @keyframes step-in { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
-.lunge-left { animation: lunge-left 0.45s ease-out both; z-index: 2; }
-.lunge-right { animation: lunge-right 0.45s ease-out both; z-index: 2; }
-.shake { animation: shake 0.4s ease-out 0.15s both; }
-.step-in { animation: step-in 0.25s ease-out both; }
+
+.clash-in { animation: clash-in 0.16s ease-out both; }
+.slide-down { animation: slide-down 0.34s cubic-bezier(.2,.9,.3,1.15) both; }
+.slide-up { animation: slide-up 0.34s cubic-bezier(.2,.9,.3,1.15) both; }
+.dmg-pop { animation: pop 0.35s cubic-bezier(.2,.9,.3,1.2) both; }
+.ko-stamp { animation: stamp 0.28s cubic-bezier(.2,.9,.3,1) both; }
+.emote-pop { animation: pop 0.24s ease-out both; }
+.lunge-left { animation: lunge-left 0.44s cubic-bezier(.25,.9,.3,1) both; z-index: 15; }
+.lunge-right { animation: lunge-right 0.44s cubic-bezier(.25,.9,.3,1) both; z-index: 15; }
+.shake { animation: shake 0.38s ease-out 0.14s both; }
+.step-in { animation: step-in 0.22s ease-out both; }
+
+/* Respect both OS reduced-motion setting and in-app reduced-motion toggle */
+@media (prefers-reduced-motion: reduce) {
+  .slide-down, .slide-up, .lunge-left, .lunge-right, .shake, .ko-stamp {
+    animation: clash-in 0.14s ease-out both !important;
+  }
+}
+
+[data-reduced-motion="true"] .slide-down,
+[data-reduced-motion="true"] .slide-up,
+[data-reduced-motion="true"] .lunge-left,
+[data-reduced-motion="true"] .lunge-right,
+[data-reduced-motion="true"] .shake,
+[data-reduced-motion="true"] .ko-stamp {
+  animation: clash-in 0.14s ease-out both !important;
+}

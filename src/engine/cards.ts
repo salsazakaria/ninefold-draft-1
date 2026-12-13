@@ -16,9 +16,27 @@ const poolFor = (split: TypeSplit): CardType[] =>
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /**
+ * The 10 named Hero Origins for the high-fidelity prototype.
+ * Stats (ATK + HP = 14) and element/type slots stay identical; one non-hero
+ * placeholder swaps beast -> human so the 45-card class split stays 12/11/11/11.
+ */
+const HERO_OVERRIDES: Record<string, { name: string; cls: CardDef['cls'] }> = {
+  'fire:berserker': { name: 'Dragon Knight Ekrim', cls: 'human' },
+  'water:guardian': { name: 'Tidewarden', cls: 'mythic' },
+  'grass:colossus': { name: 'Thornback', cls: 'beast' },
+  'earth:colossus': { name: 'Quarry Golem', cls: 'construct' },
+  'lightning:vanguard': { name: 'Stormcaller', cls: 'human' },
+  'ice:berserker': { name: 'Frost Lynx', cls: 'beast' },
+  'wind:support': { name: 'Gale Dancer', cls: 'mythic' },
+  'light:guardian': { name: 'Dawn Sentinel', cls: 'construct' },
+  'dark:support': { name: 'Night Herald', cls: 'human' },
+  'water:vanguard': { name: 'Mire Witch', cls: 'mythic' },
+};
+
+/**
  * Placeholder origins. With 9 of each type, every element gets exactly one card
  * of each type (9 elements x 5 types = 45). Classes are spread evenly on top
- * (about 11-12 each), since class is a design choice, not a slot.
+ * (11-12 each), since class is a design choice, not a slot.
  */
 function buildPlaceholderOrigins(split: TypeSplit): CardDef[] {
   const grid = (Object.values(split) as number[]).every((n) => n === 0 || n === ELEMENTS.length);
@@ -33,11 +51,23 @@ function buildPlaceholderOrigins(split: TypeSplit): CardDef[] {
   const perElement = typeSlots.length / ELEMENTS.length;
   return typeSlots.map((type, i) => {
     const element = ELEMENTS[Math.floor(i / perElement)];
-    const cls = classSlots[i];
+    let cls = classSlots[i];
     const options = TYPE_STATS[type];
     const [atk, hp] = options[counters[type]++ % options.length];
     const lineage = `${element}-${type}-${i}`;
-    return { id: `${lineage}-origin`, lineage, name: `${cap(element)} ${cap(cls)} ${cap(type)}`, cls, element, type, atk, hp };
+    let name = `${cap(element)} ${cap(cls)} ${cap(type)}`;
+    if (grid) {
+      const hero = HERO_OVERRIDES[`${element}:${type}`];
+      if (hero) {
+        name = hero.name;
+        cls = hero.cls;
+      } else if (i === 2 && cls === 'beast') {
+        // Keeps the 45-card class distribution identical (12 human / 11 mythic / 11 beast / 11 construct).
+        cls = 'human';
+        name = `${cap(element)} ${cap(cls)} ${cap(type)}`;
+      }
+    }
+    return { id: `${lineage}-origin`, lineage, name, cls, element, type, atk, hp };
   });
 }
 

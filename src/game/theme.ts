@@ -37,9 +37,15 @@ export function abilityText(type: CardType, mode: 'classic' | 'attackBlock' = 'c
   }
 }
 
-export const cardTitle = (d: CardDef) => `${CLASS_LABEL[d.cls]} ${TYPE_INFO[d.type].label}`;
+export const cardTitle = (d: CardDef) => {
+  const placeholder = `${ELEMENT_STYLE[d.element].label} ${CLASS_LABEL[d.cls]} ${TYPE_INFO[d.type].label}`;
+  return d.name !== placeholder ? d.name : `${CLASS_LABEL[d.cls]} ${TYPE_INFO[d.type].label}`;
+};
 
-export const weakToText = (e: Element) => (Object.keys(BEATS) as Element[]).filter((x) => BEATS[x].includes(e)).map((x) => ELEMENT_STYLE[x].label).join(' & ');
+export const weakToList = (e: Element): Element[] =>
+  (Object.keys(BEATS) as Element[]).filter((x) => BEATS[x].includes(e));
+
+export const weakToText = (e: Element) => weakToList(e).map((x) => ELEMENT_STYLE[x].label).join(' & ');
 
 export const beatsText = (e: Element) => BEATS[e].map((x) => ELEMENT_STYLE[x].label).join(' & ');
 

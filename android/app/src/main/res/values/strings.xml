@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ninefold Legends</string>
+    <string name="title_activity_main">Ninefold Legends</string>
+    <string name="package_name">com.ninefoldlegends.prototype</string>
+    <string name="custom_url_scheme">com.ninefoldlegends.prototype</string>
+</resources>
