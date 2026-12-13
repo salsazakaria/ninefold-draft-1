@@ -120,13 +120,13 @@ export function resolveRound(prev: MatchState, actions: [Action, Action]): Match
     cards[0].hp -= results[1].damage;
   }
 
-  // Bloodlust: a Vanguard that knocks out its target and survives heals.
-  if (RULES.typeAbilities && RULES.vanguardAbility === 'bloodlust') {
+  // Endure: a Vanguard that knocks out its target and survives heals.
+  if (RULES.typeAbilities && RULES.vanguardAbility === 'endure') {
     ([0, 1] as PlayerIndex[]).forEach((i) => {
       const c = cards[i], foe = cards[other(i)];
-      const triggered = RULES.bloodlustTrigger === 'survive' || foe.hp <= 0;
+      const triggered = RULES.endureTrigger === 'survive' || foe.hp <= 0;
       if (actions[i].kind === 'play' && c.def.type === 'vanguard' && c.hp > 0 && triggered) {
-        c.hp = Math.min(c.def.hp, c.hp + RULES.bloodlustHeal);
+        c.hp = Math.min(c.def.hp, c.hp + RULES.endureHeal);
       }
     });
   }

@@ -15,8 +15,8 @@ if (process.env.NF_ABILITIES === 'on') RULES.typeAbilities = true;
 if (process.env.NF_FIRM === 'on') RULES.vanguardStandsFirm = true;
 if (process.env.NF_SWAP === 'on') { RULES.shieldType = 'colossus'; RULES.retaliateType = 'guardian'; }
 if (process.env.NF_VANGUARD) RULES.vanguardAbility = process.env.NF_VANGUARD as typeof RULES.vanguardAbility;
-if (process.env.NF_BLOODLUST) RULES.bloodlustHeal = Number(process.env.NF_BLOODLUST);
-if (process.env.NF_BL_TRIGGER) RULES.bloodlustTrigger = process.env.NF_BL_TRIGGER as 'kill' | 'survive';
+if (process.env.NF_BLOODLUST) RULES.endureHeal = Number(process.env.NF_BLOODLUST);
+if (process.env.NF_BL_TRIGGER) RULES.endureTrigger = process.env.NF_BL_TRIGGER as 'kill' | 'survive';
 if (process.env.NF_FB_ALWAYS === 'on') RULES.firstBloodAlways = true;
 if (process.env.NF_SHIELD) RULES.shieldBlock = Number(process.env.NF_SHIELD);
 if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
