@@ -140,3 +140,27 @@ describe('hidden hands', () => {
     expect(s1.players[0].hand.filter((c) => c.uid !== a.uid).every((c) => !c.revealed)).toBe(true);
   });
 });
+
+describe('support', () => {
+  it('splits the 45 origins into 9 of each of the 5 types', () => {
+    const counts: Record<string, number> = {};
+    for (const c of ORIGINS) counts[c.type] = (counts[c.type] ?? 0) + 1;
+    expect(counts).toEqual({ berserker: 9, vanguard: 9, guardian: 9, colossus: 9, support: 9 });
+  });
+
+  it('Buff gives +2 ATK to a revealed card once', () => {
+    const sup = ORIGINS.find((c) => c.type === 'support')!;
+    const others = ORIGINS.filter((c) => c.type !== 'support' && c.lineage !== sup.lineage);
+    const s0 = createMatch([[sup, ...others.slice(0, 9)], others.slice(10, 20)], 2);
+    const p0 = s0.players[0];
+    const all = [...p0.hand, ...p0.deck];
+    const s = all.find((c) => c.def.id === sup.id)!;
+    const target = all.find((c) => c.uid !== s.uid)!;
+    target.revealed = true;
+    p0.hand = [s, target];
+    const opp = s0.players[1].hand[0];
+    const s1 = resolveRound(s0, [{ kind: 'guard', uid: s.uid, buffTarget: target.uid }, { kind: 'play', uid: opp.uid }]);
+    const t1 = s1.players[0].hand.find((c) => c.uid === target.uid)!;
+    expect(t1.atkBonus).toBe(2);
+  });
+});

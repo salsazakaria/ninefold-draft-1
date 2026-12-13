@@ -41,7 +41,7 @@ function buildPlaceholderOrigins(split: TypeSplit): CardDef[] {
   return cards;
 }
 
-export const ORIGINS: CardDef[] = buildPlaceholderOrigins(FOUR_TYPES);
+export const ORIGINS: CardDef[] = buildPlaceholderOrigins(FIVE_TYPES);
 
 export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries(
   ORIGINS.map((c) => [c.id, c]),

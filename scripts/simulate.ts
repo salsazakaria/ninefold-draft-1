@@ -6,7 +6,7 @@ import {
 } from '../src/engine';
 import { resolveRound } from '../src/engine/match';
 
-import { setTypeSplit, FIVE_TYPES } from '../src/engine/cards';
+import { setTypeSplit, FOUR_TYPES } from '../src/engine/cards';
 import { RULES, applyRuleset, type RulesetName } from '../src/engine/rules';
 
 const N = Number(process.argv[2] ?? 20000);
@@ -33,7 +33,7 @@ if (process.env.NF_DECK) (RULES as { deckSize: number }).deckSize = Number(proce
 if (process.env.NF_WIN === 'most') RULES.winMode = 'mostKnockouts';
 if (process.env.NF_RULESET) applyRuleset(process.env.NF_RULESET as RulesetName);
 if (process.env.NF_SAME) (RULES as { sameElement: number }).sameElement = Number(process.env.NF_SAME);
-if (process.env.NF_TYPES === '5') setTypeSplit(FIVE_TYPES);
+if (process.env.NF_TYPES === '4') setTypeSplit(FOUR_TYPES);
 if (process.env.NF_SHIELD) RULES.shieldBlock = Number(process.env.NF_SHIELD);
 if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
 if (process.env.NF_VANGUARD_STATS) {

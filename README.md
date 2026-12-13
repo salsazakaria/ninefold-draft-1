@@ -36,7 +36,8 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
   - Berserker — First Blood: strikes first in neutral clashes
   - Vanguard — Endure: heals +3 whenever it survives a clash
   - Guardian — Retaliate: always hits back, even when struck first or knocked out
-  - Colossus — Armor: takes 1 less damage
+  - Colossus — Armor: takes less damage (2 in Rule 2)
+  - Support (7/7) — Buff: when played or guarding, +2 ATK permanently to one of your revealed cards (not itself), once per Support
 - Guard (once per match, any card): heal +2, take half damage, no attack.
 - Class synergy (+1 ATK), Last stand (+1 ATK after losing 4).
 - Win by knocking out 5 cards. If both reach 5 in the same round, more HP left wins. After 12 rounds: more knockouts, then more HP.
