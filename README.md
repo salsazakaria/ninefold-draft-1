@@ -31,7 +31,7 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 - Deck: 10 cards, one per lineage. Hand: 5, refilled after a knockout.
 - Each round both players play a card face down; both hit at once: damage = ATK × element multiplier (×1.5 strong, ×0.5 resisted, otherwise ×1), rounded down.
 - Advantage strikes first: the card with the element edge hits first; if it knocks the other out, there is no hit back.
-- Light and Dark deal ×1.25 to nature elements.
+- Light and Dark hit each other for ×1.5 and are neutral (×1) with every nature element.
 - Type abilities:
   - Berserker — First Blood: strikes first in neutral clashes
   - Vanguard — Endure: heals +3 whenever it survives a clash

@@ -20,7 +20,7 @@ export const RULES = {
   advantageStrikesFirst: true, // the card with the element edge hits first
   lightDarkStrikeFirst: false, // tested: too strong (Light/Dark ~60% win rate)
   higherAtkStrikesFirst: false, // with no element edge, the higher ATK hits first
-  lightDarkVsNature: 1.25,
+  lightDarkVsNature: 1, // Light/Dark vs nature is neutral (the old x1.25 bonus is removed)
   damageScale: 1,
   // Type abilities: Berserker First Blood, Vanguard Endure (heal +3 after surviving a clash), Guardian Retaliate, Colossus Armor
   typeAbilities: true,

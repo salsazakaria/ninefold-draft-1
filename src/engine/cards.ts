@@ -24,9 +24,7 @@ function buildPlaceholderOrigins(split: TypeSplit): CardDef[] {
     for (const element of ELEMENTS) {
       const type = types[i++];
       const options = TYPE_STATS[type];
-      let [atk, hp] = options[counters[type]++ % options.length];
-      // Design rule: Light and Dark Berserkers are always 10/4, never 11/3.
-      if (type === 'berserker' && (element === 'light' || element === 'dark')) [atk, hp] = [10, 4];
+      const [atk, hp] = options[counters[type]++ % options.length];
       const lineage = `${element}-${cls}`;
       cards.push({
         id: `${lineage}-origin`,

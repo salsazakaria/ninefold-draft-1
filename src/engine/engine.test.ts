@@ -14,7 +14,7 @@ describe('elements', () => {
     expect(elementMultiplier('light', 'dark')).toBe(1.5);
     expect(elementMultiplier('dark', 'light')).toBe(1.5);
     expect(elementMultiplier('light', 'light')).toBe(1);
-    expect(elementMultiplier('light', 'fire')).toBe(1.25);
+    expect(elementMultiplier('light', 'fire')).toBe(1);
     expect(elementMultiplier('fire', 'light')).toBe(1);
   });
 
@@ -29,12 +29,6 @@ describe('elements', () => {
 });
 
 describe('cards and decks', () => {
-  it('never gives a Light or Dark Berserker 11/3', () => {
-    for (const c of ORIGINS) {
-      if (c.type === 'berserker' && (c.element === 'light' || c.element === 'dark')) expect([c.atk, c.hp]).toEqual([10, 4]);
-    }
-  });
-
   it('has 45 origins, all with ATK + HP = 14', () => {
     expect(ORIGINS).toHaveLength(45);
     for (const c of ORIGINS) expect(c.atk + c.hp).toBe(14);
