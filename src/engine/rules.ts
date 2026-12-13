@@ -22,6 +22,7 @@ export const RULES = {
   bloodlustTrigger: 'survive' as 'kill' | 'survive', // heal after a knockout, or after any clash it survives
   shieldType: 'colossus' as CardType,    // Armor: this type takes shieldBlock less damage
   retaliateType: 'guardian' as CardType, // Retaliate: this type always hits back
+  firstBloodAlways: false, // Berserker strikes first even against elements that beat it
   vanguardStandsFirm: false, // First Blood does not work against Vanguards              // all damage is multiplied by this
   // Damage blocked per hit, by the defending card's type.
   armor: { berserker: 0, vanguard: 0, guardian: 0, colossus: 0 } as Record<CardType, number>,     // Light/Dark deal x1.25 to nature elements
@@ -78,6 +79,10 @@ export const TYPE_STATS: Record<CardType, [number, number][]> = {
 export function firstStrike(
   a: Element, b: Element, atkA = 0, atkB = 0, typeA?: CardType, typeB?: CardType,
 ): 0 | 1 | null {
+  if (RULES.typeAbilities && RULES.firstBloodAlways) {
+    if (typeA === 'berserker' && typeB !== 'berserker') return 0;
+    if (typeB === 'berserker' && typeA !== 'berserker') return 1;
+  }
   if (RULES.advantageStrikesFirst) {
     const aBeats = BEATS[a].includes(b), bBeats = BEATS[b].includes(a);
     if (aBeats && !bBeats) return 0;
