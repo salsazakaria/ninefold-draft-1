@@ -2,13 +2,14 @@
 
 A single-player elemental card battle game for Android (Capacitor), built with Vite + React + TypeScript.
 
-V1 scope: no backend, no art, no accounts. This repo currently holds the rules engine, a simple AI and a balance simulation.
+V1 scope: no backend, no art, no accounts. This repo holds the rules engine, the AI, a balance simulation and a playable battle prototype (home, matchmaking, battle, result) against the AI.
 
 ## Commands
 
 ```bash
 npm install
 npm run dev        # play in the browser at localhost
+npm run build:single  # one self-contained HTML file in dist-single/ (easy to share)
 npm test           # run the engine tests
 npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 ```
@@ -20,6 +21,8 @@ npm run simulate   # run 20,000 AI-vs-AI matches and print balance stats
 - `src/engine/match.ts` — match setup and round resolution
 - `src/engine/ai.ts` — AI opponents (random, smart)
 - `scripts/simulate.ts` — balance simulation
+- `src/game/` — the prototype UI: `Battle.tsx` (battle screen), `ClashOverlay.tsx` (round result), `Card.tsx`, `clash.ts` (round summary and matchup preview), `theme.ts` (element colors, ability text)
+- `src/App.tsx` — home, matchmaking, result screens
 
 ## Rulesets
 

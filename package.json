@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "simulate": "tsx scripts/simulate.ts",
-    "deck-test": "tsx scripts/deck-test.ts"
+    "deck-test": "tsx scripts/deck-test.ts",
+    "build:single": "tsc -b && vite build --mode single"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -27,6 +28,7 @@
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
   }
 }
