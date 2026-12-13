@@ -46,9 +46,21 @@ export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries(
   ORIGINS.map((c) => [c.id, c]),
 );
 
-/** A random legal deck: 10 cards, one per lineage. */
+const isLD = (c: CardDef) => c.element === 'light' || c.element === 'dark';
+
+/** A random legal deck: one per lineage, within the Light/Dark limit. */
 export function randomDeck(seed: number, pool: CardDef[] = ORIGINS, size: number = RULES.deckSize): CardDef[] {
-  return shuffle(pool, createRng(seed)).slice(0, size);
+  const deck: CardDef[] = [];
+  let ld = 0;
+  for (const c of shuffle(pool, createRng(seed))) {
+    if (deck.length === size) break;
+    if (isLD(c)) {
+      if (ld >= RULES.maxLightDark) continue;
+      ld++;
+    }
+    deck.push(c);
+  }
+  return deck;
 }
 
 /** Checks the deck rules: exact size, one card per lineage. */
@@ -56,5 +68,8 @@ export function validateDeck(deck: CardDef[], size: number = RULES.deckSize): st
   if (deck.length !== size) return `Deck must have ${size} cards`;
   const lineages = new Set(deck.map((c) => c.lineage));
   if (lineages.size !== deck.length) return 'Only one card per lineage';
+  if (deck.filter(isLD).length > RULES.maxLightDark) {
+    return `At most ${RULES.maxLightDark} Light or Dark cards per deck`;
+  }
   return null;
 }

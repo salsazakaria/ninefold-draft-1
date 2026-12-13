@@ -48,4 +48,6 @@ const nature = pool((c) => c.element !== 'light' && c.element !== 'dark');
 console.log(`Light/Dark x${RULES.lightDarkVsNature} vs nature`);
 console.log('  All Light + Dark deck (10 cards) vs random decks:', winRate(() => ld.slice(0, RULES.deckSize)));
 console.log('  5 Light/Dark + 5 random nature vs random decks:  ', winRate((i) => [...ld.slice(0, Math.floor(RULES.deckSize / 2)), ...randomDeck(i + 5, nature, Math.ceil(RULES.deckSize / 2))]));
+const lights = ld.filter((c) => c.element === 'light').sort((a, b) => b.atk - a.atk);
+console.log(`  Best-case ${Math.min(RULES.maxLightDark, 10)} strongest Light + rest nature:`, winRate((i) => [...lights.slice(0, Math.min(RULES.maxLightDark, 5)), ...randomDeck(i + 77, nature, RULES.deckSize - Math.min(RULES.maxLightDark, 5))]));
 console.log('  Random deck vs random decks (baseline):         ', winRate((i) => randomDeck(i + 999)));

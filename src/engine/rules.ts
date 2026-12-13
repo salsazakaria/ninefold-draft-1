@@ -3,6 +3,7 @@ import type { CardType, Element } from './types';
 /** All tunable numbers live here, so balance changes never touch logic. */
 export const RULES = {
   deckSize: 10,
+  maxLightDark: 99 as number, // most Light + Dark cards allowed in one deck
   handSize: 5,
   knockoutsToWin: 5,
   // 'firstTo': first to knockoutsToWin wins. 'mostKnockouts': play until a player
@@ -122,8 +123,8 @@ export const retaliates = (type: CardType) => RULES.typeAbilities && type === RU
  * Rule 2: Endure can heal above max HP, Colossus Armor 2.
  */
 export const RULESETS = {
-  rule1: { endureCapped: true, shieldBlock: 1 },
-  rule2: { endureCapped: false, shieldBlock: 2 },
+  rule1: { endureCapped: true, shieldBlock: 1, maxLightDark: 99 },
+  rule2: { endureCapped: false, shieldBlock: 2, maxLightDark: 2 },
 } as const;
 export type RulesetName = keyof typeof RULESETS;
 
