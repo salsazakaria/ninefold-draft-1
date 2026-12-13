@@ -6,7 +6,7 @@ export const ELEMENTS = [
 ] as const;
 export type Element = (typeof ELEMENTS)[number];
 
-export const CLASSES = ['human', 'beast', 'elf', 'monster', 'machine'] as const;
+export const CLASSES = ['human', 'mythic', 'beast', 'construct'] as const;
 export type CardClass = (typeof CLASSES)[number];
 
 export const CARD_TYPES = ['berserker', 'vanguard', 'guardian', 'colossus', 'support'] as const;

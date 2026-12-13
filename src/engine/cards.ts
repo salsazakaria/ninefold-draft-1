@@ -15,30 +15,30 @@ const poolFor = (split: TypeSplit): CardType[] =>
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
+/**
+ * Placeholder origins. With 9 of each type, every element gets exactly one card
+ * of each type (9 elements x 5 types = 45). Classes are spread evenly on top
+ * (about 11-12 each), since class is a design choice, not a slot.
+ */
 function buildPlaceholderOrigins(split: TypeSplit): CardDef[] {
-  const types = shuffle(poolFor(split), createRng(9));
+  const grid = (Object.values(split) as number[]).every((n) => n === 0 || n === ELEMENTS.length);
+  const typeSlots: CardType[] = grid
+    ? ELEMENTS.flatMap(() => (Object.keys(split) as CardType[]).filter((t) => split[t] > 0))
+    : shuffle(poolFor(split), createRng(9));
+  const classSlots = shuffle(
+    Array.from({ length: typeSlots.length }, (_, i) => CLASSES[i % CLASSES.length]),
+    createRng(13),
+  );
   const counters: Record<CardType, number> = { berserker: 0, vanguard: 0, guardian: 0, colossus: 0, support: 0 };
-  const cards: CardDef[] = [];
-  let i = 0;
-  for (const cls of CLASSES) {
-    for (const element of ELEMENTS) {
-      const type = types[i++];
-      const options = TYPE_STATS[type];
-      const [atk, hp] = options[counters[type]++ % options.length];
-      const lineage = `${element}-${cls}`;
-      cards.push({
-        id: `${lineage}-origin`,
-        lineage,
-        name: `${cap(element)} ${cap(cls)}`,
-        cls,
-        element,
-        type,
-        atk,
-        hp,
-      });
-    }
-  }
-  return cards;
+  const perElement = typeSlots.length / ELEMENTS.length;
+  return typeSlots.map((type, i) => {
+    const element = ELEMENTS[Math.floor(i / perElement)];
+    const cls = classSlots[i];
+    const options = TYPE_STATS[type];
+    const [atk, hp] = options[counters[type]++ % options.length];
+    const lineage = `${element}-${type}-${i}`;
+    return { id: `${lineage}-origin`, lineage, name: `${cap(element)} ${cap(cls)} ${cap(type)}`, cls, element, type, atk, hp };
+  });
 }
 
 export const ORIGINS: CardDef[] = buildPlaceholderOrigins(FIVE_TYPES);
