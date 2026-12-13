@@ -9,7 +9,7 @@ describe('elements', () => {
   it('applies strong, resisted, same and neutral multipliers', () => {
     expect(elementMultiplier('fire', 'grass')).toBe(1.5);
     expect(elementMultiplier('grass', 'fire')).toBe(0.5);
-    expect(elementMultiplier('fire', 'fire')).toBe(0.75);
+    expect(elementMultiplier('fire', 'fire')).toBe(1);
     expect(elementMultiplier('fire', 'earth')).toBe(1);
     expect(elementMultiplier('light', 'dark')).toBe(1.5);
     expect(elementMultiplier('dark', 'light')).toBe(1.5);

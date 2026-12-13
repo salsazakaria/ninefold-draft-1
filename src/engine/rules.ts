@@ -41,7 +41,7 @@ export const RULES = {
   lastStandBonus: 1,
   strong: 1.5,
   resisted: 0.5,
-  sameElement: 0.75,
+  sameElement: 1,      // same element is neutral
   // If both players reach 5 knockouts in the same round, the one with more
   // HP left (hand + deck) wins instead of a draw.
   tiebreakByHp: true,

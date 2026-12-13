@@ -22,6 +22,7 @@ if (process.env.NF_ENDURE_CAP === 'off') RULES.endureCapped = false;
 if (process.env.NF_DECK) (RULES as { deckSize: number }).deckSize = Number(process.env.NF_DECK);
 if (process.env.NF_WIN === 'most') RULES.winMode = 'mostKnockouts';
 if (process.env.NF_RULESET) applyRuleset(process.env.NF_RULESET as RulesetName);
+if (process.env.NF_SAME) (RULES as { sameElement: number }).sameElement = Number(process.env.NF_SAME);
 if (process.env.NF_SHIELD) RULES.shieldBlock = Number(process.env.NF_SHIELD);
 if (process.env.NF_DMG) RULES.damageScale = Number(process.env.NF_DMG);
 if (process.env.NF_VANGUARD_STATS) {
