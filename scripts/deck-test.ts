@@ -32,6 +32,11 @@ if (process.env.NF_VANGUARD_STATS) {
   const [hi, lo] = process.env.NF_VANGUARD_STATS.split(';').map((x) => x.split(',').map(Number));
   for (const c of ORIGINS) if (c.type === 'vanguard') [c.atk, c.hp] = c.atk === 9 ? hi : lo;
 }
+if (process.env.NF_LD_BERSERKER) {
+  // e.g. "11,3" forces every Light/Dark Berserker to those stats (to test the design rule)
+  const [a, h] = process.env.NF_LD_BERSERKER.split(',').map(Number);
+  for (const c of ORIGINS) if (c.type === 'berserker' && (c.element === 'light' || c.element === 'dark')) [c.atk, c.hp] = [a, h];
+}
 if (process.env.NF_LD_MULT) RULES.lightDarkVsNature = Number(process.env.NF_LD_MULT);
 const N = 10000;
 const ld = ORIGINS.filter((c) => c.element === 'light' || c.element === 'dark');
